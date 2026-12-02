@@ -56,6 +56,7 @@ COPY = {
         "title": "Free peyote heart pattern & bead counts | Peyo",
         "heading": "A little heart. Your next color idea.",
         "lead": "A free peyote-layout design chart with exact bead counts and two colorways. Download it, use it as a design reference, or redraw it in Peyo on iPhone and iPad.",
+        "intro_cta": "Try tracing your first design in Peyo",
         "chart": "Your free heart chart", "alt": "Peyote-layout heart chart, 12 columns with 10 cells per column, labeled A, B and C",
         "dimensions": "12 columns · 10 cells per column · 120 beads", "count": "Beads by color",
         "headers": ("Symbol", "Coral colorway", "Blue colorway", "Beads"),
@@ -68,8 +69,8 @@ COPY = {
             "Check the total and color counts against the table. Changing a color does not change the number of beads.",
             "Export your design as an image or a project card. Drawing, counting and image export are free; no account is required.",
         ),
-        "pro": "Optional: Peyo Pro lets you draw over a reference image and replace a color throughout a pattern. You can also redraw this chart by hand with the free drawing tools. Check saving options and prices in the app.",
-        "cta": "Draw your own pattern — get Peyo", "cta_note": "For iPhone and iPad · Free drawing tools · Optional in-app purchases",
+        "pro": "Want to turn your own photo into beadwork? Use it as a reference and draw over it by hand. You can try tracing on your first design for free. Peyo Pro lets you trace on more designs and save unlimited patterns without ads.",
+        "cta": "Get Peyo for iPhone and iPad", "cta_note": "For iPhone and iPad · Free drawing tools · Optional in-app purchases",
         "scope_title": "About this chart", "scope": "This is a design chart, not step-by-step bead-stitching instructions. Adjacent columns are shifted by half a bead, matching Peyo’s peyote canvas. Use your preferred flat-peyote stitching instructions for thread paths and finishing.",
         "license": "Original Peyo sample design. You may download, recolor, print and use this chart for personal beadwork. No purchase or email address is required.",
         "back": "About Peyo", "support": "Support & privacy", "skip": "Skip to the chart", "language": "日本語", "other": "/peyo/patterns/heart/",
@@ -104,6 +105,10 @@ def render(locale):
     c = COPY[locale]
     store = ("https://apps.apple.com/us/app/id6791587493" if locale == "en" else "https://apps.apple.com/jp/app/id6791587493")
     store += f"?pt=129044417&ct=free-heart-{locale}-202611&mt=8"
+    intro_cta = ""
+    if "intro_cta" in c:
+        intro_cta = (f'<div class="pattern-actions"><a class="pattern-link" href="{escape(store, quote=True)}">'
+                     f'{escape(c["intro_cta"])}</a></div>')
     rows = ''.join(f'<tr><th scope="row">{s}</th><td>{c["colors"][i][0]}</td><td>{c["colors"][i][1]}</td><td>{COUNTS[s]}</td></tr>' for i, s in enumerate("ABC"))
     headers = ''.join(f'<th scope="col">{x}</th>' for x in c['headers'])
     steps = ''.join(f'<li>{escape(x)}</li>' for x in c['steps'])
@@ -121,7 +126,7 @@ def render(locale):
 <script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script></head>
 <body class="peyo-page pattern-page"><a class="pattern-skip" href="#chart">{c['skip']}</a>
 <header class="pattern-header"><a href="{PRODUCT_SITE}{c['home']}" class="pattern-brand"><img src="/assets/peyo-icon.png" alt="" width="44" height="44"><strong>Peyo</strong></a><nav aria-label="Languages"><a href="{c['other']}">{c['language']}</a><a href="{PRODUCT_SITE}{c['home']}">{c['back']}</a></nav></header>
-<main class="pattern-main"><p class="peyo-kicker">FREE PEYOTE DESIGN CHART</p><h1>{c['heading']}</h1><p class="pattern-lead">{c['lead']}</p>
+<main class="pattern-main"><p class="peyo-kicker">FREE PEYOTE DESIGN CHART</p><h1>{c['heading']}</h1><p class="pattern-lead">{c['lead']}</p>{intro_cta}
 <section id="chart" aria-labelledby="chart-title"><h2 id="chart-title">{c['chart']}</h2><p>{c['dimensions']}</p>
 <figure><img class="pattern-chart" src="{ASSET_ROOT}heart-coral.svg" width="516" height="363" alt="{c['alt']}"></figure>
 <div class="pattern-actions"><a class="peyo-button peyo-button--dark" href="{ASSET_ROOT}heart-coral.svg" download="peyo-heart-coral.svg">{c['download']}</a><a class="pattern-link" href="{ASSET_ROOT}bead-counts.csv" download="peyo-heart-bead-counts.csv">{c['download_counts']}</a></div>
