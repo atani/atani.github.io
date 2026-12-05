@@ -1,10 +1,14 @@
-"""Free, reproducible peyote-layout charts. No tracking scripts or dependencies."""
+"""Free, reproducible peyote-layout charts. No tracking scripts or dependencies.
+
+The heart chart is defined here. Charts made from Pinterest images live in
+peyo_chart_pages; build_pages() and build_assets() return both.
+"""
 from collections import Counter
 from html import escape
-import json
 
-SITE = "https://atani.github.io"
-PRODUCT_SITE = "https://atani.lolipop-now.app"
+from peyo_site import SITE, PRODUCT_SITE, app_store_link, json_ld
+from peyo_chart_pages import build_chart_assets, build_chart_pages, more_charts
+
 ART = (
     ".XXX....XXX.", "XXXXX..XXXXX", "XWXXXXXXXXXX", "XWXXXXXXXXXX",
     "XXXXXXXXXXXX", ".XXXXXXXXXX.", "..XXXXXXXX..", "...XXXXXX...",
@@ -47,7 +51,7 @@ def build_assets():
         f'{symbol},{PALETTES["coral"][symbol]},{PALETTES["blue"][symbol]},{COUNTS[symbol]}\n'
         for symbol in "ABC")
     assets.append(("peyo/patterns/heart/bead-counts.csv", csv))
-    return assets
+    return assets + build_chart_assets()
 
 
 COPY = {
@@ -103,8 +107,8 @@ COPY = {
 
 def render(locale):
     c = COPY[locale]
-    store = ("https://apps.apple.com/us/app/id6791587493" if locale == "en" else "https://apps.apple.com/jp/app/id6791587493")
-    store += f"?pt=129044417&ct=free-heart-{locale}-202611&mt=8"
+    # The heart pages keep the campaign token they were published with in 2026-11.
+    store = app_store_link(locale, f"free-heart-{locale}-202611")
     intro_cta = ""
     if "intro_cta" in c:
         intro_cta = (f'<div class="pattern-actions"><a class="pattern-link" href="{escape(store, quote=True)}">'
@@ -123,7 +127,7 @@ def render(locale):
 <meta property="og:image" content="{SITE}{ASSET_ROOT}heart-coral.svg">
 <link rel="canonical" href="{SITE}{c['path']}"><link rel="alternate" hreflang="en" href="{SITE}{COPY['en']['path']}"><link rel="alternate" hreflang="ja" href="{SITE}{COPY['ja']['path']}">
 <link rel="icon" href="/assets/peyo-icon.png"><link rel="stylesheet" href="/css/peyo.css"><link rel="stylesheet" href="/css/peyo-patterns.css">
-<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script></head>
+<script type="application/ld+json">{json_ld(data)}</script></head>
 <body class="peyo-page pattern-page"><a class="pattern-skip" href="#chart">{c['skip']}</a>
 <header class="pattern-header"><a href="{PRODUCT_SITE}{c['home']}" class="pattern-brand"><img src="/assets/peyo-icon.png" alt="" width="44" height="44"><strong>Peyo</strong></a><nav aria-label="Languages"><a href="{c['other']}">{c['language']}</a><a href="{PRODUCT_SITE}{c['home']}">{c['back']}</a></nav></header>
 <main class="pattern-main"><p class="peyo-kicker">FREE PEYOTE DESIGN CHART</p><h1>{c['heading']}</h1><p class="pattern-lead">{c['lead']}</p>{intro_cta}
@@ -133,9 +137,11 @@ def render(locale):
 <h3>{c['count']}</h3><div class="pattern-table"><table><thead><tr>{headers}</tr></thead><tbody>{rows}<tr><th scope="row" colspan="3">{c['total']}</th><td>120</td></tr></tbody></table></div><p class="pattern-note">{c['note']}</p>
 <details><summary>{c['variant']}</summary><img class="pattern-chart" src="{ASSET_ROOT}heart-blue.svg" width="516" height="363" alt="{c['alt']}"><a class="pattern-link" href="{ASSET_ROOT}heart-blue.svg" download="peyo-heart-blue.svg">{c['download_blue']}</a></details></section>
 <section aria-labelledby="make-title"><h2 id="make-title">{c['how']}</h2><ol>{steps}</ol><p class="pattern-note">{c['pro']}</p><a class="peyo-button peyo-button--dark" href="{store}">{c['cta']}</a><p class="pattern-note">{c['cta_note']}</p></section>
-<section aria-labelledby="about-title"><h2 id="about-title">{c['scope_title']}</h2><p>{c['scope']}</p><p>{c['license']}</p></section></main>
+<section aria-labelledby="about-title"><h2 id="about-title">{c['scope_title']}</h2><p>{c['scope']}</p><p>{c['license']}</p></section>
+{more_charts(locale, "heart")}</main>
 <footer class="pattern-footer"><a href="{PRODUCT_SITE}{c['home']}">{c['back']}</a><a href="https://atani.github.io/peyo-legal/">{c['support']}</a></footer></body></html>'''
 
 
 def build_pages():
-    return [(c["path"], c["path"].lstrip("/") + "index.html", render(locale)) for locale, c in COPY.items()]
+    heart = [(c["path"], c["path"].lstrip("/") + "index.html", render(locale)) for locale, c in COPY.items()]
+    return heart + build_chart_pages()

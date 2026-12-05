@@ -24,14 +24,22 @@
 .pattern-table { overflow-x:auto; }
 .pattern-table table { border-collapse:collapse; width:100%; background:#fff; }
 .pattern-table th,.pattern-table td { padding:12px; text-align:left; border-bottom:1px solid var(--peyo-ink); }
+.pattern-table thead th:first-child { white-space:nowrap; }
 .pattern-note { font-size:14px; }
 .pattern-main details { margin-top:24px; padding:16px; border:1px solid var(--peyo-ink); border-radius:10px; }
 .pattern-main summary { cursor:pointer; min-height:44px; display:list-item; padding:8px; font-weight:700; }
 .pattern-main ol { padding-left:24px; }
 .pattern-main li { padding:8px 0 16px; }
+.pattern-swatch { display:inline-block; width:18px; height:18px; margin-right:8px; vertical-align:-3px; border:1px solid var(--peyo-ink); border-radius:5px; }
+.pattern-source { margin-top:48px; }
+.pattern-source img { display:block; width:min(100%,360px); height:auto; border:1px solid var(--peyo-ink); border-radius:10px; }
+.pattern-source figcaption { margin-top:8px; font-size:14px; }
+.pattern-main .pattern-more { padding-left:24px; }
+.pattern-main .pattern-more li { padding:0; }
+.pattern-more a { min-height:44px; display:inline-flex; align-items:center; }
 .pattern-footer { border-top:1px solid var(--peyo-ink); }
 .pattern-skip { position:absolute; top:0; left:24px; padding:12px; background:#fff; transform:translateY(-110%); }
 .pattern-skip:focus { transform:none; }
 @media (max-width:600px) { .pattern-header { align-items:flex-start; gap:12px; }.pattern-header nav { gap:12px; }.pattern-main { padding-top:32px; }.pattern-table th,.pattern-table td { padding:8px; }.pattern-main section { margin-top:48px; } }
-@media print { .pattern-header,.pattern-footer,.pattern-skip,.pattern-actions,.pattern-page .peyo-button { display:none; }.pattern-main { max-width:none; padding:0; }.pattern-main details { display:none; }.pattern-page { background:#fff; }.pattern-main section { break-inside:avoid; } }
+@media print { .pattern-header,.pattern-footer,.pattern-skip,.pattern-actions,.pattern-page .peyo-button { display:none; }.pattern-main { max-width:none; padding:0; }.pattern-main details { display:none; }.pattern-page { background:#fff; }.pattern-main section { break-inside:avoid; }.pattern-source,.pattern-more-section,.pattern-chart-section--large figcaption { display:none; }.pattern-main figure,.pattern-table { break-inside:avoid; }.pattern-main h2,.pattern-main h3 { break-after:avoid; }.pattern-main .pattern-chart-section--large { break-inside:auto; } }
 
