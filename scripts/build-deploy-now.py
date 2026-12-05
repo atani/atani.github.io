@@ -444,6 +444,12 @@ for promo_slug, promo_app in PROMO_APPS.items():
         promo_rewrites = f"        {{ source: '{promo_path}', destination: '{promo_path}index.html' }},"
         PROMO_REWRITES.append(promo_rewrites)
 
+# Free chart pages come from the shared generator, so a new chart needs no edit here.
+PEYO_CHART_REWRITES = [
+    f"        {{ source: '{path}', destination: '{path}index.html' }},"
+    for path, _, _ in build_peyo_pages()
+]
+
 NEXT_CONFIG = """const config = {
   output: 'standalone',
   trailingSlash: true,
@@ -460,8 +466,7 @@ NEXT_CONFIG = """const config = {
         { source: '/match-notebook/privacy/', destination: '/match-notebook/privacy/index.html' },
         { source: '/match-notebook/en/privacy/', destination: '/match-notebook/en/privacy/index.html' },
         { source: '/peyo/en/', destination: '/peyo/en/index.html' },
-        { source: '/peyo/en/patterns/heart/', destination: '/peyo/en/patterns/heart/index.html' },
-        { source: '/peyo/patterns/heart/', destination: '/peyo/patterns/heart/index.html' },
+""" + "\n".join(PEYO_CHART_REWRITES) + """
         { source: '/peyo/de/', destination: '/peyo/de/index.html' },
         { source: '/peyo/es/', destination: '/peyo/es/index.html' },
         { source: '/peyo/fr/', destination: '/peyo/fr/index.html' },
