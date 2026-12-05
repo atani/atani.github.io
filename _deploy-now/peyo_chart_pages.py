@@ -9,28 +9,28 @@ from collections import Counter
 from html import escape
 from pathlib import Path
 import json
+import re
 
-from peyo_site import SITE, PRODUCT_SITE, APP_STORE
+from peyo_site import SITE, PRODUCT_SITE, app_store_link, json_ld
 
 DATA_DIR = Path(__file__).resolve().parent / "peyo_chart_data"
 CELL_W, CELL_H = 39, 30  # Peyo's 1.3 bead ratio, the same cell size as the heart chart.
 LEFT, TOP, PAD = 44, 40, 16
 CAMPAIGN_MONTH = "202612"
+INK_LIGHT, INK_DARK = "#ffffff", "#101317"
 
-# Charts listed on every free chart page, in this order. The heart page has its own module.
-INDEX = {
-    "en": [("heart", "Heart"), ("starry-night", "Starry Night"), ("water-lilies", "Water Lilies"), ("cosmos", "Cosmos flowers")],
-    "ja": [("heart", "ハート"), ("starry-night", "星月夜"), ("water-lilies", "睡蓮"), ("cosmos", "コスモス")],
-}
+# The heart chart lives in peyo_patterns; it is listed first in every chart index.
+HEART_NAME = {"en": "Heart", "ja": "ハート"}
 
+# lead and alt take {columns}, {rows}, {colors}, {first} and {last} from the chart data.
 CHARTS = {
     "starry-night": {
         "en": {
             "name": "Starry Night",
             "title": "Free Starry Night peyote pattern & bead counts | Peyo",
             "heading": "Starry Night, ready to bead.",
-            "lead": "A free peyote-layout chart of swirling sky, moon and cypress, made from our Starry Night bead-art pin. 40 columns, 8 colors, exact bead counts and two colorways.",
-            "alt": "Peyote-layout Starry Night chart, 40 columns with 62 cells per column, labeled A to H",
+            "lead": "A free peyote-layout chart of swirling sky, moon and cypress, made from our Starry Night bead-art pin. {columns} columns, {colors} colors, exact bead counts and two colorways.",
+            "alt": "Peyote-layout Starry Night chart, {columns} columns with {rows} cells per column, labeled {first} to {last}",
             "source": "This chart was made from Peyo’s Starry Night bead-art image on Pinterest, which is inspired by Vincent van Gogh’s The Starry Night (1889, public domain). The image is an illustration, not a photo of finished beadwork.",
             "license": "You may download, recolor, print and use this chart for personal beadwork. No purchase or email address is required.",
         },
@@ -38,8 +38,8 @@ CHARTS = {
             "name": "星月夜",
             "title": "星月夜の無料ペヨーテ図案と色別ビーズ数 | Peyo",
             "heading": "星月夜を、ビーズで。",
-            "lead": "渦巻く夜空と月、糸杉を描いたペヨーテ配列の図案です。Pinterestで公開した星月夜のビーズアート画像から起こしました。横40列・8色で、色別の粒数と2つの配色を用意しています。",
-            "alt": "A〜Hの記号付き星月夜の図案。横40列、各列62マスのペヨーテ配列",
+            "lead": "渦巻く夜空と月、糸杉を描いたペヨーテ配列の図案です。Pinterestで公開した星月夜のビーズアート画像から起こしました。横{columns}列・{colors}色で、色別の粒数と2つの配色を用意しています。",
+            "alt": "{first}〜{last}の記号付き星月夜の図案。横{columns}列、各列{rows}マスのペヨーテ配列",
             "source": "Pinterestで公開したPeyoの星月夜のビーズアート画像をもとに起こした図案です。画像はゴッホ『星月夜』（1889年、パブリックドメイン）に着想を得たイラストで、実際に編んだ作品の写真ではありません。",
             "license": "個人のビーズ制作のためのダウンロード、配色変更、印刷を自由に行えます。購入やメールアドレス登録は不要です。",
         },
@@ -49,8 +49,8 @@ CHARTS = {
             "name": "Water Lilies",
             "title": "Free Water Lilies peyote pattern & bead counts | Peyo",
             "heading": "Water lilies, in soft pond colors.",
-            "lead": "A free peyote-layout chart of pink water lilies on a blue-green pond, made from our Water Lilies bead-art pin. 40 columns, 8 colors, exact bead counts and two colorways.",
-            "alt": "Peyote-layout Water Lilies chart, 40 columns with 62 cells per column, labeled A to H",
+            "lead": "A free peyote-layout chart of pink water lilies on a blue-green pond, made from our Water Lilies bead-art pin. {columns} columns, {colors} colors, exact bead counts and two colorways.",
+            "alt": "Peyote-layout Water Lilies chart, {columns} columns with {rows} cells per column, labeled {first} to {last}",
             "source": "This chart was made from Peyo’s Water Lilies bead-art image on Pinterest, which is inspired by Claude Monet’s Water Lilies series (public domain). The image is an illustration, not a photo of finished beadwork.",
             "license": "You may download, recolor, print and use this chart for personal beadwork. No purchase or email address is required.",
         },
@@ -58,8 +58,8 @@ CHARTS = {
             "name": "睡蓮",
             "title": "睡蓮の無料ペヨーテ図案と色別ビーズ数 | Peyo",
             "heading": "睡蓮を、やわらかな水の色で。",
-            "lead": "青緑の水面に浮かぶピンクの睡蓮を描いたペヨーテ配列の図案です。Pinterestで公開した睡蓮のビーズアート画像から起こしました。横40列・8色で、色別の粒数と2つの配色を用意しています。",
-            "alt": "A〜Hの記号付き睡蓮の図案。横40列、各列62マスのペヨーテ配列",
+            "lead": "青緑の水面に浮かぶピンクの睡蓮を描いたペヨーテ配列の図案です。Pinterestで公開した睡蓮のビーズアート画像から起こしました。横{columns}列・{colors}色で、色別の粒数と2つの配色を用意しています。",
+            "alt": "{first}〜{last}の記号付き睡蓮の図案。横{columns}列、各列{rows}マスのペヨーテ配列",
             "source": "Pinterestで公開したPeyoの睡蓮のビーズアート画像をもとに起こした図案です。画像はモネ『睡蓮』の連作（パブリックドメイン）に着想を得たイラストで、実際に編んだ作品の写真ではありません。",
             "license": "個人のビーズ制作のためのダウンロード、配色変更、印刷を自由に行えます。購入やメールアドレス登録は不要です。",
         },
@@ -69,8 +69,8 @@ CHARTS = {
             "name": "Cosmos flowers",
             "title": "Free cosmos flower peyote pattern & bead counts | Peyo",
             "heading": "Cosmos flowers on a navy night.",
-            "lead": "A free peyote-layout chart of pink cosmos flowers and stems on navy, made from our Cosmos bead-art pin. 40 columns, 8 colors, exact bead counts and two colorways.",
-            "alt": "Peyote-layout cosmos flower chart, 40 columns with 62 cells per column, labeled A to H",
+            "lead": "A free peyote-layout chart of pink cosmos flowers and stems on navy, made from our Cosmos bead-art pin. {columns} columns, {colors} colors, exact bead counts and two colorways.",
+            "alt": "Peyote-layout cosmos flower chart, {columns} columns with {rows} cells per column, labeled {first} to {last}",
             "source": "This chart was made from Peyo’s Cosmos bead-art image on Pinterest. The image is an original illustration, not a photo of finished beadwork.",
             "license": "Original Peyo sample design. You may download, recolor, print and use this chart for personal beadwork. No purchase or email address is required.",
         },
@@ -78,8 +78,8 @@ CHARTS = {
             "name": "コスモス",
             "title": "コスモスの無料ペヨーテ図案と色別ビーズ数 | Peyo",
             "heading": "紺色の夜に咲く、コスモス。",
-            "lead": "紺地にピンクのコスモスと茎を描いたペヨーテ配列の図案です。Pinterestで公開したコスモスのビーズアート画像から起こしました。横40列・8色で、色別の粒数と2つの配色を用意しています。",
-            "alt": "A〜Hの記号付きコスモスの図案。横40列、各列62マスのペヨーテ配列",
+            "lead": "紺地にピンクのコスモスと茎を描いたペヨーテ配列の図案です。Pinterestで公開したコスモスのビーズアート画像から起こしました。横{columns}列・{colors}色で、色別の粒数と2つの配色を用意しています。",
+            "alt": "{first}〜{last}の記号付きコスモスの図案。横{columns}列、各列{rows}マスのペヨーテ配列",
             "source": "Pinterestで公開したPeyoのコスモスのビーズアート画像をもとに起こした図案です。画像はオリジナルのイラストで、実際に編んだ作品の写真ではありません。",
             "license": "Peyoのオリジナル作例です。個人のビーズ制作のためのダウンロード、配色変更、印刷を自由に行えます。購入やメールアドレス登録は不要です。",
         },
@@ -101,7 +101,7 @@ UI = {
         "variant": "See the Peyo palette colorway",
         "note": "Counts include every cell in the rectangular chart, including the background. Letters identify the colors, so you can read the chart without relying on color alone. Screen colors are illustrative, not bead brand or product numbers. The chart grid CSV has one line per row of the chart, with the symbol of each cell from column 1 on the left.",
         "how": "Redraw it in Peyo", "steps": (
-            "Start a design and use the + handles on the edges to grow the canvas to {columns} columns and {rows} rows.",
+            "Start a design and use the + handles on the right and bottom edges to grow the canvas to {columns} columns and {rows} rows. Adding an odd number of columns on the left would flip which columns sit half a bead lower.",
             "Draw each symbol with the Peyo palette color in the table. Every symbol has its own color, so Peyo’s counts match the table symbol by symbol.",
             "Check the total and color counts against the table, then export your design as an image or a project card.",
         ),
@@ -132,7 +132,7 @@ UI = {
         "variant": "Peyoの16色の配色を見る",
         "note": "背景を含む、長方形全体の粒数です。各マスに記号があるため、色だけに頼らず読めます。画面上の色は参考色で、ビーズの商品番号を表すものではありません。図案の記号のCSVは、図案の1行を1行にして、左端の1列目から各マスの記号を並べたものです。",
         "how": "Peyoで描き写す", "steps": (
-            "図案を新しく始め、辺の＋ボタンでキャンバスを横{columns}列・縦{rows}行まで広げます。",
+            "図案を新しく始め、右辺と下辺の＋ボタンでキャンバスを横{columns}列・縦{rows}行まで広げます。左辺で奇数列を足すと、半粒下がる列が入れ替わります。",
             "記号ごとに、表の「Peyoの16色」の色で描きます。記号ごとに別の色を割り当てているため、Peyoの集計は記号ごとに表と一致します。",
             "色別の粒数と合計を表と照合し、図案を画像や作品カードとして書き出します。",
         ),
@@ -157,6 +157,14 @@ def load(slug):
     widths = {len(line) for line in data["art"]}
     if widths != {data["columns"]} or len(data["art"]) != data["rows"]:
         raise ValueError(f"{slug}: grid size does not match columns/rows")
+    # Symbols and colors go into SVG class names, <style> and style attributes unescaped.
+    symbols = [c["symbol"] for c in data["colors"]]
+    for c in data["colors"]:
+        if not re.fullmatch(r"[A-Z]", c["symbol"]) or not all(
+                re.fullmatch(r"#[0-9a-f]{6}", c[k]) for k in ("pin_hex", "peyo_hex")):
+            raise ValueError(f"{slug}: bad symbol or color {c}")
+    if set("".join(data["art"])) - set(symbols) or len(set(symbols)) != len(symbols):
+        raise ValueError(f"{slug}: art uses symbols outside the color list")
     data["counts"] = Counter("".join(data["art"]))
     return data
 
@@ -171,10 +179,23 @@ def svg_size(data):
     return width, height
 
 
+def relative_luminance(hex_color):
+    """WCAG 2 relative luminance of a #rrggbb color."""
+    def linear(value):
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (linear(int(hex_color[i:i + 2], 16) / 255) for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a, b):
+    high, low = sorted((relative_luminance(a), relative_luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
 def ink_for(hex_color):
-    r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    return "#ffffff" if luminance < 0.45 else "#101317"
+    """The letter color (white or near-black) with the higher contrast on the bead."""
+    return max((INK_LIGHT, INK_DARK), key=lambda ink: contrast_ratio(hex_color, ink))
 
 
 def chart_svg(slug, data, colorway):
@@ -183,8 +204,8 @@ def chart_svg(slug, data, colorway):
     colors = {c["symbol"]: c[key] for c in data["colors"]}
     width, height = svg_size(data)
     style = ["text{font-family:system-ui,sans-serif;text-anchor:middle}",
-             ".b{stroke:#101317;stroke-width:1px}",
-             ".n{font-size:13px;fill:#101317}", ".s{font-size:15px}"]
+             f".b{{stroke:{INK_DARK};stroke-width:1px}}",
+             f".n{{font-size:13px;fill:{INK_DARK}}}", ".s{font-size:15px}"]
     for c in data["colors"]:
         s = c["symbol"].lower()
         style.append(f".f{s}{{fill:{colors[c['symbol']]}}}.t{s}{{fill:{ink_for(colors[c['symbol']])}}}")
@@ -241,14 +262,15 @@ def page_path(locale, slug):
 
 def more_charts(locale, current):
     ui = UI[locale]
+    index = [("heart", HEART_NAME[locale])] + [(slug, CHARTS[slug][locale]["name"]) for slug in CHARTS]
     links = "".join(f'<li><a href="{page_path(locale, slug)}">{escape(name)}</a></li>'
-                    for slug, name in INDEX[locale] if slug != current)
+                    for slug, name in index if slug != current)
     return (f'<section class="pattern-more-section" aria-labelledby="more-title"><h2 id="more-title">{ui["more"]}</h2>'
             f'<ul class="pattern-more">{links}</ul></section>')
 
 
 def store_link(locale, slug):
-    return f"{APP_STORE[locale]}?pt=129044417&ct=free-{slug}-{locale}-{CAMPAIGN_MONTH}&mt=8"
+    return app_store_link(locale, f"free-{slug}-{locale}-{CAMPAIGN_MONTH}")
 
 
 def swatch(hex_color, label):
@@ -256,8 +278,13 @@ def swatch(hex_color, label):
 
 
 def render_chart(locale, slug):
-    ui, copy, data = UI[locale], CHARTS[slug][locale], load(slug)
+    ui, data = UI[locale], load(slug)
     root, total = asset_root(slug), sum(data["counts"].values())
+    symbols = [c["symbol"] for c in data["colors"]]
+    facts = {"columns": data["columns"], "rows": data["rows"], "colors": len(symbols),
+             "first": symbols[0], "last": symbols[-1]}
+    copy = dict(CHARTS[slug][locale], lead=CHARTS[slug][locale]["lead"].format(**facts),
+                alt=CHARTS[slug][locale]["alt"].format(**facts))
     width, height = svg_size(data)
     path, other = page_path(locale, slug), f'{ui["other_prefix"]}{slug}/'
     store = store_link(locale, slug)
@@ -285,8 +312,8 @@ def render_chart(locale, slug):
 <meta property="og:image" content="{SITE}{image}">
 <link rel="canonical" href="{SITE}{path}"><link rel="alternate" hreflang="en" href="{SITE}{page_path('en', slug)}"><link rel="alternate" hreflang="ja" href="{SITE}{page_path('ja', slug)}">
 <link rel="icon" href="/assets/peyo-icon.png"><link rel="stylesheet" href="/css/peyo.css"><link rel="stylesheet" href="/css/peyo-patterns.css">
-<script type="application/ld+json">{json.dumps(article, ensure_ascii=False)}</script>
-<script type="application/ld+json">{json.dumps(faq_data, ensure_ascii=False)}</script></head>
+<script type="application/ld+json">{json_ld(article)}</script>
+<script type="application/ld+json">{json_ld(faq_data)}</script></head>
 <body class="peyo-page pattern-page"><a class="pattern-skip" href="#chart">{ui['skip']}</a>
 <header class="pattern-header"><a href="{PRODUCT_SITE}{ui['home']}" class="pattern-brand"><img src="/assets/peyo-icon.png" alt="" width="44" height="44"><strong>Peyo</strong></a><nav aria-label="Languages"><a href="{other}">{ui['language']}</a><a href="{PRODUCT_SITE}{ui['home']}">{ui['back']}</a></nav></header>
 <main class="pattern-main"><p class="peyo-kicker">FREE PEYOTE DESIGN CHART</p><h1>{escape(copy['heading'])}</h1><p class="pattern-lead">{escape(copy['lead'])}</p>

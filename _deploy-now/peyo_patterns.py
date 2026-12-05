@@ -5,9 +5,8 @@ peyo_chart_pages; build_pages() and build_assets() return both.
 """
 from collections import Counter
 from html import escape
-import json
 
-from peyo_site import SITE, PRODUCT_SITE
+from peyo_site import SITE, PRODUCT_SITE, app_store_link, json_ld
 from peyo_chart_pages import build_chart_assets, build_chart_pages, more_charts
 
 ART = (
@@ -108,8 +107,8 @@ COPY = {
 
 def render(locale):
     c = COPY[locale]
-    store = ("https://apps.apple.com/us/app/id6791587493" if locale == "en" else "https://apps.apple.com/jp/app/id6791587493")
-    store += f"?pt=129044417&ct=free-heart-{locale}-202611&mt=8"
+    # The heart pages keep the campaign token they were published with in 2026-11.
+    store = app_store_link(locale, f"free-heart-{locale}-202611")
     intro_cta = ""
     if "intro_cta" in c:
         intro_cta = (f'<div class="pattern-actions"><a class="pattern-link" href="{escape(store, quote=True)}">'
@@ -128,7 +127,7 @@ def render(locale):
 <meta property="og:image" content="{SITE}{ASSET_ROOT}heart-coral.svg">
 <link rel="canonical" href="{SITE}{c['path']}"><link rel="alternate" hreflang="en" href="{SITE}{COPY['en']['path']}"><link rel="alternate" hreflang="ja" href="{SITE}{COPY['ja']['path']}">
 <link rel="icon" href="/assets/peyo-icon.png"><link rel="stylesheet" href="/css/peyo.css"><link rel="stylesheet" href="/css/peyo-patterns.css">
-<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script></head>
+<script type="application/ld+json">{json_ld(data)}</script></head>
 <body class="peyo-page pattern-page"><a class="pattern-skip" href="#chart">{c['skip']}</a>
 <header class="pattern-header"><a href="{PRODUCT_SITE}{c['home']}" class="pattern-brand"><img src="/assets/peyo-icon.png" alt="" width="44" height="44"><strong>Peyo</strong></a><nav aria-label="Languages"><a href="{c['other']}">{c['language']}</a><a href="{PRODUCT_SITE}{c['home']}">{c['back']}</a></nav></header>
 <main class="pattern-main"><p class="peyo-kicker">FREE PEYOTE DESIGN CHART</p><h1>{c['heading']}</h1><p class="pattern-lead">{c['lead']}</p>{intro_cta}

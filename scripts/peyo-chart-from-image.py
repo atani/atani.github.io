@@ -4,7 +4,8 @@
 The Pinterest images are generated illustrations, so their beads do not sit on an
 exact grid. This script lays Peyo's grid over the artwork instead: column width is
 1.3 times the cell height and odd (zero-based) columns are shifted down half a
-cell, as in Peyo's canvas. Each cell takes the average color of its centre, the
+cell, as in Peyo's canvas. Each cell takes the average color of its centre (only
+the part inside the crop, so the shifted bottom cells never read outside it), the
 cells are grouped into a fixed number of colors (k-means in CIELAB), and single
 beads that match none of their neighbours take the most common neighbouring
 color. For the second colorway every symbol gets its own color from Peyo's
@@ -14,13 +15,12 @@ the Peyo color IDs given in the optional last argument, in symbol order.
     python3 scripts/peyo-chart-from-image.py <colors.json> <image.png> <slug> \
         <left,top,right,bottom> <columns> <colors> [peyo_id,peyo_id,...]
 
-Peyo's colors.json is read from the app repository, for example
-`git -C <peyo-ios> show origin/main:Peyo/Resources/colors.json > /tmp/colors.json`.
-The charts on the site were made with:
+<colors.json> is the palette file bundled with the Peyo app. The images are the
+English Pinterest images. The charts on the site were made with:
 
-    starry-night  en/pinterest-starry-night.png  24,186,1000,1362 40 8
-    water-lilies  en/pinterest-water-lilies.png  24,186,1000,1352 40 8 9,8,7,6,14,11,0,12
-    cosmos        en/pinterest-flower.png        26,190,1000,1352 40 8
+    starry-night  pinterest-starry-night.png  24,186,1000,1362 40 8
+    water-lilies  pinterest-water-lilies.png  24,186,1000,1352 40 8 9,8,7,6,14,11,12,0
+    cosmos        pinterest-flower.png        26,190,1000,1352 40 8
 
 The output goes to _deploy-now/peyo_chart_data/<slug>.json and is committed, so
 the page build does not depend on the image.
@@ -29,6 +29,7 @@ from collections import Counter
 from pathlib import Path
 import hashlib
 import json
+import re
 import sys
 
 from PIL import Image
@@ -62,7 +63,8 @@ def to_lab(rgb):
     return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
 
 
-def distance(a, b):
+def lab_distance(a, b):
+    """Squared CIELAB distance; only used to compare colors with each other."""
     return sum((p - q) ** 2 for p, q in zip(a, b))
 
 
@@ -82,8 +84,13 @@ def sample_cells(image, columns):
         for column in range(columns):
             x0 = column * cell_width
             y0 = row * cell_height + (column % 2) * cell_height / 2
-            centre = image.crop((int(x0 + cell_width * .2), int(y0 + cell_height * .2),
-                                 int(x0 + cell_width * .8), int(y0 + cell_height * .8)))
+            # The last row of shifted columns reaches past the crop; PIL would pad that
+            # part with black, so the sampled box is clipped to the image.
+            box = (int(x0 + cell_width * .2), int(y0 + cell_height * .2),
+                   min(width, int(x0 + cell_width * .8)), min(height, int(y0 + cell_height * .8)))
+            if box[2] <= box[0] or box[3] <= box[1]:
+                raise SystemExit(f"cell {row + 1},{column + 1} lies outside the crop")
+            centre = image.crop(box)
             line.append(centre.resize((1, 1), Image.BOX).getpixel((0, 0)))
         cells.append(line)
     return cells
@@ -92,13 +99,13 @@ def sample_cells(image, columns):
 def kmeans(points, k, rounds=40):
     """Deterministic k-means: start from the mean, then add the farthest point each time."""
     mean = tuple(sum(p[i] for p in points) / len(points) for i in range(3))
-    centres = [min(points, key=lambda p: distance(p, mean))]
+    centres = [min(points, key=lambda p: lab_distance(p, mean))]
     while len(centres) < k:
-        centres.append(max(points, key=lambda p: min(distance(p, c) for c in centres)))
+        centres.append(max(points, key=lambda p: min(lab_distance(p, c) for c in centres)))
     for _ in range(rounds):
         groups = [[] for _ in centres]
         for point in points:
-            groups[min(range(k), key=lambda i: distance(point, centres[i]))].append(point)
+            groups[min(range(k), key=lambda i: lab_distance(point, centres[i]))].append(point)
         updated = [tuple(sum(p[i] for p in g) / len(g) for i in range(3)) if g else centres[n]
                    for n, g in enumerate(groups)]
         if updated == centres:
@@ -136,7 +143,7 @@ def assign_peyo_colors(rgbs, palette):
     A redraw in Peyo then keeps the same count for every symbol. Exact search over
     palette subsets (16 colors) is small enough to run directly.
     """
-    cost = [[distance(to_lab(rgb), to_lab(hex_to_rgb(p["hex"]))) for p in palette] for rgb in rgbs]
+    cost = [[lab_distance(to_lab(rgb), to_lab(hex_to_rgb(p["hex"]))) for p in palette] for rgb in rgbs]
     best = {0: (0.0, ())}
     for row in cost:
         step = {}
@@ -154,12 +161,15 @@ def assign_peyo_colors(rgbs, palette):
 
 
 def build(colors_path, image_path, slug, box, columns, color_count, peyo_ids=None):
+    # The slug becomes a file name under OUT_DIR and a URL path segment.
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+        raise SystemExit(f"slug must be lowercase letters, digits and hyphens: {slug!r}")
     palette = json.loads(Path(colors_path).read_text(encoding="utf-8"))
     image = Image.open(image_path).convert("RGB").crop(box)
     cells = sample_cells(image, columns)
     labs = [[to_lab(rgb) for rgb in line] for line in cells]
     centres = kmeans([lab for line in labs for lab in line], color_count)
-    grid = [[min(range(color_count), key=lambda i: distance(lab, centres[i])) for lab in line] for line in labs]
+    grid = [[min(range(color_count), key=lambda i: lab_distance(lab, centres[i])) for lab in line] for line in labs]
     grid = remove_single_beads(grid)
 
     # Colors are listed by bead count so A is always the most used color.
@@ -187,7 +197,7 @@ def build(colors_path, image_path, slug, box, columns, color_count, peyo_ids=Non
         })
     data = {
         "slug": slug,
-        "source": "peyo-ios/marketing/" + "/".join(Path(image_path).parts[-3:]),
+        "source": Path(image_path).name,
         "source_sha256": hashlib.sha256(Path(image_path).read_bytes()).hexdigest(),
         "crop": list(box), "columns": columns, "rows": len(grid),
         "art": ["".join(symbol_of[v] for v in line) for line in grid],
