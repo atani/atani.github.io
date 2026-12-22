@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 free peyote bracelet patterns with bead counts | Peyo</title>
+<meta name="description" content="Explore 100 geometric peyote stitch bracelet repeats. Choose a motif and border, check seed bead counts and save a free PNG for tracing.">
+<link rel="canonical" href="https://atani.github.io/peyo/en/patterns/">
+<style>
+body{margin:auto;max-width:1060px;padding:24px;background:#faf7ef;color:#183638;font:17px/1.5 system-ui}
+a{color:#11605d;text-underline-offset:4px}
+nav,.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+nav{justify-content:space-between;border-bottom:1px solid #cecfc3;padding-bottom:18px}
+h1,h2{font:normal clamp(32px,5vw,58px)/1.08 Georgia;margin:32px 0 12px}
+h2{font-size:30px}
+p{max-width:68ch}
+select,.action{font:inherit;padding:11px;border:1px solid #185350;border-radius:8px;background:white;color:#164440}
+.action{display:inline-block;background:#164440;color:white;text-decoration:none}
+canvas{display:block;width:100%;height:auto}
+#chart{max-width:620px;margin:20px auto}
+#library{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr));gap:16px}
+#library a{padding:10px;background:white;border-radius:8px;text-decoration:none;font-size:15px}
+#library a[aria-current]{outline:3px solid #185350}
+#library canvas{margin-bottom:8px}
+#counts{display:flex;gap:18px;flex-wrap:wrap;padding:0;list-style:none}
+#counts li{border-left:12px solid;padding-left:8px}
+@media print{nav,.controls,#library,#browse,footer,.intro{display:none}}
+</style>
+</head>
+<body>
+<nav><a href="https://atani.lolipop-now.app/peyo/en/"><b>Peyo</b></a><a href="#browse">Browse 100 charts ↓</a></nav>
+<h1>Free peyote bracelet patterns</h1>
+<p class="intro">Choose from 100 geometric repeats. Each chart is 16 columns wide and 12 beads deep. Repeat it left to right to extend your band. Check the fit with your own beads and clasp.</p>
+<noscript>Enable JavaScript to preview the bracelet charts or open the printable patterns below.</noscript>
+<main>
+<section id="design" tabindex="-1">
+<h2 id="name" aria-live="polite"></h2>
+<div class="controls"><label>Colors <select id="palette"><option>Lagoon</option><option>Berry</option><option>Indigo</option></select></label>
+<label>Repeats <select id="repeat"></select></label></div>
+<canvas id="chart" width="960" height="600" role="img"></canvas>
+<ul id="counts" aria-live="polite"></ul>
+<div class="controls"><a class="action" id="save" download>Save one repeat (PNG)</a>
+<a href="https://apps.apple.com/us/app/id6791587493?pt=129044417&amp;ct=bracelet-library-en&amp;mt=8">Get Peyo for iPhone or iPad ↗</a></div>
+<p>To adapt this pattern in Peyo, save the PNG to Photos, select it as a reference image and trace the beads you want to keep. Try tracing on your first design for free.</p>
+<details><summary>Read the chart as letters</summary><p>Each line is a column, read top to bottom. Every second column starts half a bead lower.</p><pre id="letters"></pre></details>
+</section>
+<h2 id="browse">Browse all 100 repeats</h2>
+<div id="library"></div>
+</main>
+<footer><h2>More free bead charts</h2>
+<nav><a href="heart/">Heart</a><a href="cosmos/">Cosmos</a><a href="starry-night/">Starry Night</a><a href="water-lilies/">Water Lilies</a></nav></footer>
+<script>
+const byId = id => document.getElementById(id);
+const palettes = [
+  [['Ivory','#fff3d8'],['Teal','#135556'],['Coral','#dd6345']],
+  [['Blush','#ffede5'],['Plum','#5b2247'],['Rose','#cb4868']],
+  [['Pearl','#edf2ff'],['Indigo','#252e64'],['Gold','#e8ad35']]
+];
+// Each bit describes a bead in the upper half of a mirrored repeat.
+const motifs = [
+  ['Diamond',[0x0180,0x0240,0x0420,0x0810]],
+  ['Chevron',[0x8181,0x4242,0x2424,0x1818]],
+  ['Cross',[0x1818,0x1818,0x7e7e,0x7e7e]],
+  ['Hourglass',[0x7ffe,0x3ffc,0x1ff8,0x0ff0]],
+  ['Ripple',[0x0303,0x8484,0x4848,0x3030]],
+  ['Twin peaks',[0x1010,0x2828,0x5454,0xaaaa]],
+  ['Petals',[0x6666,0x9999,0x5a5a,0x3c3c]],
+  ['Lattice',[0x8888,0x4444,0x2222,0x1111]],
+  ['Eye',[0x07e0,0x1818,0x23c4,0x4422]],
+  ['Steps',[0xc0c0,0x3030,0x0c0c,0x0303]]
+];
+const borders = [
+  ['Rail',0xffff,0],['Dotted',0xaaaa,0],['Check',0xaaaa,0x5555],
+  ['Dash',0xeeee,0],['Double',0xffff,0xffff],['Picot',0x8888,0xffff],
+  ['Blocks',0xcccc,0xcccc],['Ladder',0xffff,0x8888],
+  ['Ribbon',0xf0f0,0x0f0f],['Arches',0x6666,0x9999]
+];
+function pattern(index) {
+  const [motif, middle] = motifs[Math.floor(index / 10)];
+  const [edge, outer, inner] = borders[index % 10];
+  const rows = [outer, inner, ...middle];
+  const columns = Array.from({length:16}, (_,x) =>
+    Array.from({length:12}, (_,y) => {
+      const row = Math.min(y,11-y);
+      const filled = rows[row] & (1 << (15-x));
+      return filled ? (row < 2 ? 2 : 1) : 0;
+    }));
+  return {title:motif+' · '+edge, columns};
+}
+function draw(canvas, design, colors, labels) {
+  const ctx = canvas.getContext('2d');
+  const scale = canvas.width / 960;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,960,600);
+  ctx.font = 'bold 23px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  design.columns.forEach((column,x) => column.forEach((color,y) => {
+    const left = x*60+1;
+    const top = y*48+(x%2)*24+1;
+    ctx.fillStyle = colors[color][1];
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(left,top,58,46,9);
+    else ctx.rect(left,top,58,46);
+    ctx.fill();
+    if (labels) {
+      ctx.fillStyle = color === 1 ? 'white' : '#181818';
+      ctx.fillText('ABC'[color],left+29,top+23);
+    }
+  }));
+}
+const cards = [];
+for (let n=1;n<=24;n++) byId('repeat').add(new Option(n,n));
+for (let i=0;i<100;i++) {
+  const design = pattern(i);
+  const link = document.createElement('a');
+  link.href = '#pattern-'+(i+1);
+  const preview = document.createElement('canvas');
+  preview.width = 320;
+  preview.height = 200;
+  preview.setAttribute('aria-hidden','true');
+  draw(preview,design,palettes[0],false);
+  link.append(preview,design.title);
+  link.onclick = () => { if (location.hash === link.hash) show(true); };
+  byId('library').append(link);
+  cards.push(link);
+}
+function show(focus) {
+  const match = /^#pattern-([1-9]\d?|100)$/.exec(location.hash);
+  const index = match ? Number(match[1])-1 : 0;
+  const design = pattern(index);
+  const colors = palettes[byId('palette').selectedIndex];
+  const repeats = Number(byId('repeat').value);
+  cards.forEach((card,i) => {
+    if (i === index) card.setAttribute('aria-current','true');
+    else card.removeAttribute('aria-current');
+  });
+  byId('name').textContent = design.title;
+  const chart = byId('chart');
+  chart.setAttribute('aria-label',design.title+' — 192 beads per repeat. Text chart follows.');
+  byId('letters').textContent = design.columns.map(col=>col.map(c=>'ABC'[c]).join('')).join('\n');
+  byId('counts').replaceChildren(...colors.map(([name,hex],i)=>{
+    const item = document.createElement('li');
+    item.style.borderColor = hex;
+    item.textContent = 'ABC'[i]+' · '+name+' × '+design.columns.flat().filter(c=>c===i).length*repeats;
+    return item;
+  }));
+  byId('save').download = 'peyo-'+(index+1)+'-'+byId('palette').value+'.png';
+  draw(chart,design,colors,false);
+  byId('save').href = chart.toDataURL();
+  draw(chart,design,colors,true);
+  if (focus) {
+    byId('design').focus({preventScroll:true});
+    byId('design').scrollIntoView();
+  }
+}
+window.addEventListener('hashchange',()=>{
+  if (location.hash.startsWith('#pattern-') || !location.hash) show(true);
+});
+for (const id of ['palette','repeat']) byId(id).onchange = () => show(false);
+show(location.hash.startsWith('#pattern-'));
+</script>
+</body></html>
