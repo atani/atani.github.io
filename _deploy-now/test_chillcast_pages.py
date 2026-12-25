@@ -7,6 +7,7 @@ title と description の重複を検査する。数値そのものではなく�
     python3 -m unittest discover -s _deploy-now -p 'test_*.py' -v
 """
 
+import datetime as dt
 import json
 import pathlib
 import re
@@ -37,7 +38,8 @@ class GeneratedPagesTests(unittest.TestCase):
         data = chillcast_pages.load_data()
         varieties = chillcast_pages.load_varieties()
         countries = {site["country_slug"] for site in data["sites"]}
-        expected = 2 + len(countries) + len(chillcast_pages.PUBLISHED_SITES) + len(varieties)
+        # 地点の一覧・品種の一覧・今季のページ
+        expected = 3 + len(countries) + len(chillcast_pages.PUBLISHED_SITES) + len(varieties)
         self.assertEqual(len(self.pages), expected)
 
     def test_no_duplicate_url_paths(self):
@@ -146,6 +148,96 @@ class GeneratedPagesTests(unittest.TestCase):
         index = self.html[chillcast_pages.CHILL_ROOT]
         tail = index.split('id="chill-varieties">', 1)[1]
         self.assertEqual(tail.count("</script>"), 1)
+
+
+class SeasonPageTests(unittest.TestCase):
+    """今季の同日比較のページと、そこへの導線。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = {path: html for path, _, html in chillcast_pages.build_pages()}
+        cls.page = cls.html[chillcast_pages.SEASON_PATH]
+        cls.season = chillcast_pages.load_season()
+
+    def test_only_this_page_uses_the_campaign_link(self):
+        campaign = ('href="https://apps.apple.com/app/apple-store/id6785241430'
+                    '?pt=129044417&amp;ct=season-check-2612&amp;mt=8"')
+        self.assertEqual(chillcast_pages.STORE, "https://apps.apple.com/us/app/id6785241430")
+        for path, html in self.html.items():
+            with self.subTest(path=path):
+                if path == chillcast_pages.SEASON_PATH:
+                    self.assertEqual(html.count(campaign), 2)
+                    self.assertNotIn(chillcast_pages.STORE, html)
+                else:
+                    self.assertNotIn("season-check-2612", html)
+                    self.assertIn(f'href="{chillcast_pages.STORE}"', html)
+
+    def test_first_app_link_follows_the_tree_answer(self):
+        order = [self.page.index(mark) for mark in
+                 ('id="season-need"', "season-check-2612", "Two other chill models")]
+        self.assertEqual(order, sorted(order))
+
+    def test_airport_check_is_dated_and_agrees_with_its_own_numbers(self):
+        check = chillcast_pages.AIRPORT_CHECK
+        section = " ".join(self.page.split("How close is the estimate?", 1)[1].split("</section>", 1)[0].split())
+        self.assertEqual(len(check["rows"]), 6)
+        for (name, now, mean, estimate, estimate_mean), (gap, estimate_gap) in zip(
+                check["rows"], check["differences"]):
+            with self.subTest(name=name):
+                self.assertIn(name, section)
+                # 平均は整数に丸めた記録なので、差とのずれは 1 まで
+                self.assertLessEqual(abs(now - mean - gap), 1)
+                self.assertLessEqual(abs(estimate - estimate_mean - estimate_gap), 1)
+        self.assertIn("November 1 through December 22, 2026", section)
+        self.assertIn("off by 7 to 61 hours", section)
+        self.assertIn("as much as 163 hours, at Fresno", section)
+        self.assertIn("241 against an average of 243", section)
+        self.assertIn(chillcast_pages.AIRPORT_ARCHIVE, section)
+
+    def test_calculator_script_keeps_the_plain_store_link(self):
+        script = (HERE / "chillcast-calculator.js").read_text(encoding="utf-8")
+        self.assertIn(f'var STORE = "{chillcast_pages.STORE}";', script)
+        self.assertNotIn("season-check-2612", script)
+
+    def test_table_shows_every_us_place_with_the_snapshot_date(self):
+        sites = [site for site in json.loads((HERE / "chillcast_sites.json").read_text(encoding="utf-8"))
+                 if site["country"] == "United States"]
+        self.assertEqual({site["slug"] for site in self.season["sites"]}, {site["slug"] for site in sites})
+        table = self.page.split('id="places"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(table.count("<tr>"), len(sites) + 1)
+        date = dt.date.fromisoformat(self.season["through"])
+        self.assertIn(f"Snapshot through {date:%B} {date.day}, {date.year}", table)
+        for site in self.season["sites"]:
+            with self.subTest(slug=site["slug"]):
+                self.assertIn(f"<td>{site['hours']}</td><td>{site['average']}</td>", table)
+                published = chillcast_pages.is_published(site)
+                self.assertEqual(f'href="{chillcast_pages.site_path(site)}"' in table, published)
+
+    def test_snapshot_numbers_agree_with_each_other(self):
+        for site in self.season["sites"]:
+            past = site["past_hours"]
+            with self.subTest(slug=site["slug"]):
+                self.assertEqual(len(past), 10)
+                self.assertEqual(site["average"], (2 * sum(past) + 10) // 20)
+                self.assertEqual(site["difference"], site["hours"] - site["average"])
+                self.assertEqual(site["winters_with_more"], sum(hours > site["hours"] for hours in past))
+                self.assertEqual(site["winters_with_less"], sum(hours < site["hours"] for hours in past))
+
+    def test_linked_from_the_index_and_us_place_pages_only(self):
+        link = f'href="{chillcast_pages.SEASON_PATH}"'
+        self.assertIn(link, self.html[chillcast_pages.CHILL_ROOT].split('id="calculator"', 1)[0])
+        for country, slug in chillcast_pages.PUBLISHED_SITES:
+            with self.subTest(slug=slug):
+                html = self.html[f"{chillcast_pages.CHILL_ROOT}{country}/{slug}/"]
+                self.assertEqual(html.count(link), 1 if country == "united-states" else 0)
+
+    def test_does_not_start_the_ten_season_calculator(self):
+        self.assertNotIn('id="chill-calculator"', self.page)
+        self.assertNotIn("application/ld+json", self.page)
+
+    def test_search_console_file_is_one_exact_line(self):
+        name = "google7e8c3a77807ce395.html"
+        self.assertEqual((HERE / name).read_text(encoding="utf-8"), f"google-site-verification: {name}\n")
 
 
 class CalculatorPayloadTests(unittest.TestCase):

@@ -14,9 +14,15 @@
 
     python3 scripts/build-chillcast-pages.py
     python3 scripts/build-chillcast-pages.py --refresh
+
+`--season-snapshot` は平年値に触れず、米国の地点の「今季の同日比較」だけを
+`_deploy-now/chillcast_season.json` に書き出す（/chillcast/chill-hours/this-winter/ の表）。
+
+    python3 scripts/build-chillcast-pages.py --season-snapshot
 """
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import gzip
 import json
@@ -32,6 +38,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITES_PATH = ROOT / "_deploy-now/chillcast_sites.json"
 DATA_PATH = ROOT / "_deploy-now/chillcast_data.json"
+SEASON_PATH = ROOT / "_deploy-now/chillcast_season.json"
 CACHE_DIR = ROOT / "_deploy-now/chillcast_cache"
 
 POWER_ENDPOINT = "https://power.larc.nasa.gov/api/temporal/hourly/point"
@@ -52,6 +59,11 @@ CACHE_MAX_AGE_DAYS = 31
 REQUEST_INTERVAL = 0.3
 RETRIES = 3
 REQUEST_TIMEOUT = 120
+# スナップショットの取得で NASA POWER へ同時に張る接続の上限。
+SNAPSHOT_WORKERS = 4
+SNAPSHOT_COUNTRY = "United States"
+# 平均がこれより小さい地点では、わずかな差でも割合が大きく見えるので % を出さない。
+MIN_MEAN_FOR_PERCENT = 50
 
 # 積算期間。北半球は UC Davis / Dave Wilson の慣行に合わせて 11/1 開始。
 WINDOWS = {
@@ -214,16 +226,8 @@ def usable_cache(path: pathlib.Path, start: dt.date, today: dt.date) -> dict | N
     return cached
 
 
-def fetch_hourly(site: dict, start: dt.date, end: dt.date,
-                 refresh: bool) -> tuple[dict[str, float], bool]:
-    """(時刻キー YYYYMMDDHH -> 摂氏, キャッシュから読んだか)。欠測（<= -900）は落とす。"""
-    path = cache_path(site)
-    if not refresh:
-        # 第 3 引数は鮮度の基準日なので、取得範囲の末日ではなく今日を渡す。
-        cached = usable_cache(path, start, dt.date.today())
-        if cached is not None:
-            return cached["values"], True
-
+def download_hourly(site: dict, start: dt.date, end: dt.date) -> dict[str, float]:
+    """NASA POWER から取得する。キャッシュには触れない。"""
     url = power_url(site["lat"], site["lon"], start, end)
     last_error: Exception | None = None
     for attempt in range(1, RETRIES + 1):
@@ -238,8 +242,20 @@ def fetch_hourly(site: dict, start: dt.date, end: dt.date,
             time.sleep(2.0 * attempt)
     else:  # pragma: no cover - break で必ず抜ける
         raise RuntimeError(f"NASA POWER の取得に失敗: {last_error}")
+    return extract_hourly(payload)
 
-    values = extract_hourly(payload)
+
+def fetch_hourly(site: dict, start: dt.date, end: dt.date,
+                 refresh: bool) -> tuple[dict[str, float], bool]:
+    """(時刻キー YYYYMMDDHH -> 摂氏, キャッシュから読んだか)。欠測（<= -900）は落とす。"""
+    path = cache_path(site)
+    if not refresh:
+        # 第 3 引数は鮮度の基準日なので、取得範囲の末日ではなく今日を渡す。
+        cached = usable_cache(path, start, dt.date.today())
+        if cached is not None:
+            return cached["values"], True
+
+    values = download_hourly(site, start, end)
     path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(path, "wt", encoding="utf-8") as handle:
         json.dump({"fetched_at": dt.date.today().isoformat(), "start": start.isoformat(),
@@ -324,6 +340,161 @@ def summarise(seasons: list[dict], key: str) -> dict:
     }
 
 
+def last_complete_day(values: dict[str, float]) -> dt.date:
+    """最終日は 23 時まで揃っているときだけ「完全な日」として扱う。"""
+    last_key = max(values)
+    last_day = dt.datetime.strptime(last_key[:8], "%Y%m%d").date()
+    return last_day if last_key[8:] == "23" else last_day - dt.timedelta(days=1)
+
+
+# ---- 今季と過去 10 冬の同日比較（chillcast-this-winter.js と同じ規則） ----
+
+
+def half_up(value: float) -> int:
+    """JavaScript の Math.round と同じ丸め。
+
+    10 冬の平均は .5 で終わることが多く、Python の round（偶数丸め）のままだと
+    静的な表と計算機で 1 時間ずれる。
+    """
+    return math.floor(value + 0.5)
+
+
+def latest_winter(data_end: dt.date) -> int:
+    """データのある最も新しい冬の開始年。11/1 のデータが無いうちは直前の冬を返す。"""
+    return data_end.year if data_end >= dt.date(data_end.year, 11, 1) else data_end.year - 1
+
+
+def same_date_end(kind: str, year: int, target: int, cutoff: dt.date) -> dt.date:
+    """target の冬を cutoff で切ったとき、year の冬を切る日を返す。
+
+    cutoff が期間の末日なら相手も自分の末日まで数える（2/28 と 2/29 は同じ「2 月末」）。
+    途中の 2/29 は、平年には無いので 2/28 に寄せる。
+    """
+    if cutoff == season_bounds("north", kind, target)[1]:
+        return season_bounds("north", kind, year)[1]
+    calendar_year = cutoff.year - target + year
+    day = 28 if cutoff.month == 2 and cutoff.day == 29 and not _is_leap(calendar_year) else cutoff.day
+    return dt.date(calendar_year, cutoff.month, day)
+
+
+def season_to_date(values: dict[str, float], data_end: dt.date) -> dict:
+    """最新の冬の累計と、その前の 10 冬の同じ日までの累計を返す（北半球のみ）。"""
+    target = latest_winter(data_end)
+    ends = {kind: min(data_end, season_bounds("north", kind, target)[1])
+            for kind in ("chill", "dynamic")}
+
+    def through(kind: str, year: int, end: dt.date) -> dict:
+        result = accumulate(values, season_bounds("north", kind, year)[0], end)
+        if result is None:
+            raise RuntimeError(f"{season_label('north', year)} の冬の欠測が基準を超えている")
+        return result
+
+    winters = []
+    for year in range(target - SEASON_COUNT, target + 1):
+        chill = through("chill", year, same_date_end("chill", year, target, ends["chill"]))
+        dynamic = through("dynamic", year, same_date_end("dynamic", year, target, ends["dynamic"]))
+        winter = {"label": season_label("north", year), "forty_five": chill["forty_five"],
+                  "utah": chill["utah"], "dynamic": dynamic["dynamic"]}
+        if year != target:
+            # 木の必要量は 2 月末までの累計と比べる
+            winter["full"] = through("chill", year, season_bounds("north", "chill", year)[1])["forty_five"]
+        winters.append(winter)
+
+    current, past = winters[-1], winters[:-1]
+    means = {key: sum(winter[key] for winter in past) / len(past)
+             for key in ("forty_five", "utah", "dynamic")}
+    average = half_up(means["forty_five"])
+    difference = half_up(current["forty_five"]) - average
+    return {
+        "through": ends["chill"],
+        "dynamic_through": ends["dynamic"],
+        "complete": ends["chill"] == season_bounds("north", "chill", target)[1],
+        "current": current,
+        "past": past,
+        "means": means,
+        "average": average,
+        "difference": difference,
+        "percent": (half_up(abs(difference) / average * 100)
+                    if means["forty_five"] >= MIN_MEAN_FOR_PERCENT else None),
+        "winters_with_more": sum(winter["forty_five"] > current["forty_five"] for winter in past),
+        "winters_with_less": sum(winter["forty_five"] < current["forty_five"] for winter in past),
+    }
+
+
+def build_season_snapshot() -> int:
+    """米国の地点について今季の同日比較を書き出す。1 地点でも欠けたら書き込まない。"""
+    sites = [site for site in json.loads(SITES_PATH.read_text(encoding="utf-8"))
+             if site["country"] == SNAPSHOT_COUNTRY]
+    today = dt.date.today()
+    started = time.monotonic()
+    power_version = probe_version()
+
+    def load(site: dict) -> dict[str, float]:
+        check_slugs(site)
+        # 31 日前まで許すキャッシュを使うと地点ごとに締め日がずれるので、必ず取り直す。
+        values = download_hourly(site, fetch_start(today), today)
+        if not values:
+            raise RuntimeError("有効な気温が 0 件")
+        return values
+
+    loaded: list[tuple[dict, dict[str, float]]] = []
+    failures: list[str] = []
+    with concurrent.futures.ThreadPoolExecutor(SNAPSHOT_WORKERS) as pool:
+        futures = [(site, pool.submit(load, site)) for site in sites]
+        for site, future in futures:
+            try:
+                loaded.append((site, future.result()))
+            except (RuntimeError, ValueError) as error:
+                failures.append(f"{site['name']}, {site['region']}: {error}")
+
+    results = []
+    if loaded and not failures:
+        # 表の見出しに出す日付は 1 つなので、最も遅れている地点に締め日を揃える。
+        frontier = min(last_complete_day(values) for _, values in loaded)
+        for site, values in loaded:
+            try:
+                season = season_to_date(values, frontier)
+            except RuntimeError as error:
+                failures.append(f"{site['name']}, {site['region']}: {error}")
+                continue
+            results.append((site, season))
+
+    print(f"地点 {len(results)} / {len(sites)}、失敗 {len(failures)} 件、"
+          f"所要 {time.monotonic() - started:.1f} 秒")
+    for failure in failures:
+        print(f"  失敗: {failure}", file=sys.stderr)
+    if failures or not results:
+        print(f"地点が揃わなかったので {SEASON_PATH.name} は更新しません。", file=sys.stderr)
+        return 1
+
+    first = results[0][1]
+    SEASON_PATH.write_text(
+        json.dumps({
+            "generated_on": today.isoformat(),
+            "power_version": power_version,
+            "winter": first["current"]["label"],
+            "past_winters": [winter["label"] for winter in first["past"]],
+            "through": first["through"].isoformat(),
+            "complete": first["complete"],
+            "sites": [{
+                "slug": site["slug"],
+                "country_slug": site["country_slug"],
+                "name": site["name"],
+                "region": site["region"],
+                "hours": half_up(season["current"]["forty_five"]),
+                "past_hours": [half_up(winter["forty_five"]) for winter in season["past"]],
+                "average": season["average"],
+                "difference": season["difference"],
+                "winters_with_more": season["winters_with_more"],
+                "winters_with_less": season["winters_with_less"],
+            } for site, season in results],
+        }, ensure_ascii=False, indent=1) + "\n",
+        encoding="utf-8",
+    )
+    print(f"出力: {SEASON_PATH}（{first['through']} まで）")
+    return 0
+
+
 def build(limit: int | None, refresh: bool, allow_partial: bool = False) -> int:
     sites = json.loads(SITES_PATH.read_text(encoding="utf-8"))
     total = len(sites)
@@ -356,10 +527,7 @@ def build(limit: int | None, refresh: bool, allow_partial: bool = False) -> int:
             print(f"NG   {label}: 有効な気温が 0 件", file=sys.stderr)
             continue
 
-        last_key = max(values)
-        last_day = dt.datetime.strptime(last_key[:8], "%Y%m%d").date()
-        # 最終日は 23 時まで揃っているときだけ「完全な日」として扱う
-        available_end = last_day if last_key[8:] == "23" else last_day - dt.timedelta(days=1)
+        available_end = last_complete_day(values)
         frontier = min(frontier, available_end) if frontier else available_end
         hemisphere = "north" if site["lat"] >= 0 else "south"
         years = complete_years(hemisphere, data_start, available_end)
@@ -458,7 +626,13 @@ def main() -> None:
                         help="先頭 N 地点だけ処理する（動作確認用。書き込みは行わない）")
     parser.add_argument("--allow-partial", action="store_true",
                         help="一部の地点が揃わなくても書き込む（既定は書き込まずに失敗）")
+    parser.add_argument("--season-snapshot", action="store_true",
+                        help="平年値には触れず、今季の同日比較だけを書き出す")
     args = parser.parse_args()
+    if args.season_snapshot:
+        if args.limit or args.refresh or args.allow_partial:
+            parser.error("--season-snapshot は単独で使います。")
+        sys.exit(build_season_snapshot())
     if args.limit and args.allow_partial:
         parser.error("--limit と --allow-partial は同時に使えません。"
                      "--limit は動作確認用で、先頭 N 地点だけのファイルを書き出さないためです。")
