@@ -25,13 +25,13 @@ import argparse
 import concurrent.futures
 import datetime as dt
 import gzip
+import http.client
 import json
 import math
 import pathlib
 import re
 import sys
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -58,6 +58,9 @@ MAX_GAP_HOURS = 24
 CACHE_MAX_AGE_DAYS = 31
 REQUEST_INTERVAL = 0.3
 RETRIES = 3
+# 取り直せば直ることのある失敗。HTTP エラーとタイムアウトは OSError に含まれ、
+# 応答の途中で切れたときは HTTPException か、壊れた JSON になる。
+RETRYABLE_ERRORS = (OSError, http.client.HTTPException, json.JSONDecodeError)
 REQUEST_TIMEOUT = 120
 # スナップショットの取得で NASA POWER へ同時に張る接続の上限。
 SNAPSHOT_WORKERS = 4
@@ -235,7 +238,7 @@ def download_hourly(site: dict, start: dt.date, end: dt.date) -> dict[str, float
             with urllib.request.urlopen(url, timeout=REQUEST_TIMEOUT) as response:
                 payload = json.load(response)
             break
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+        except RETRYABLE_ERRORS as error:
             last_error = error
             if attempt == RETRIES:
                 raise RuntimeError(f"NASA POWER の取得に失敗: {error}") from error
@@ -275,7 +278,7 @@ def probe_version() -> str:
         with urllib.request.urlopen(url, timeout=60) as response:
             payload = json.load(response)
         return str(payload["header"]["api"]["version"]).lstrip("v")
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError) as error:
+    except (*RETRYABLE_ERRORS, KeyError) as error:
         raise RuntimeError(f"NASA POWER のバージョン取得に失敗: {error}") from error
 
 
@@ -421,11 +424,10 @@ def season_to_date(values: dict[str, float], data_end: dt.date) -> dict:
     }
 
 
-def build_season_snapshot() -> int:
+def build_season_snapshot(today: dt.date) -> int:
     """米国の地点について今季の同日比較を書き出す。1 地点でも欠けたら書き込まない。"""
     sites = [site for site in json.loads(SITES_PATH.read_text(encoding="utf-8"))
              if site["country"] == SNAPSHOT_COUNTRY]
-    today = dt.date.today()
     started = time.monotonic()
     power_version = probe_version()
 
@@ -459,7 +461,7 @@ def build_season_snapshot() -> int:
                 continue
             results.append((site, season))
 
-    print(f"地点 {len(results)} / {len(sites)}、失敗 {len(failures)} 件、"
+    print(f"取得できた地点 {len(loaded)} / {len(sites)}、失敗 {len(failures)} 件、"
           f"所要 {time.monotonic() - started:.1f} 秒")
     for failure in failures:
         print(f"  失敗: {failure}", file=sys.stderr)
@@ -632,7 +634,7 @@ def main() -> None:
     if args.season_snapshot:
         if args.limit or args.refresh or args.allow_partial:
             parser.error("--season-snapshot は単独で使います。")
-        sys.exit(build_season_snapshot())
+        sys.exit(build_season_snapshot(dt.date.today()))
     if args.limit and args.allow_partial:
         parser.error("--limit と --allow-partial は同時に使えません。"
                      "--limit は動作確認用で、先頭 N 地点だけのファイルを書き出さないためです。")

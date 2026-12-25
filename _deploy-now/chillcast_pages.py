@@ -43,6 +43,7 @@ AIRPORT_ARCHIVE = "https://mesonet.agron.iastate.edu/request/download.phtml"
 # 報告の無い時間の分は「数えた時間 × 全時間 ÷ 報告のあった時間」で補ってある。
 # 推定は空港の座標（0.1° に丸めた値）の NASA POWER。どちらも 11/1 から数える。
 AIRPORT_CHECK = {
+    "winter": "2026–27",
     "through": "2026-12-22",
     # (空港, 観測の今季, 観測の 10 冬平均, 推定の今季, 推定の 10 冬平均)
     "rows": [
@@ -55,7 +56,7 @@ AIRPORT_CHECK = {
     ],
     # 差は丸める前の平均から出した記録値。平均の表示値から引くと 1 ずれる地点がある。
     "differences": [(143, 174), (-137, -121), (112, 51), (-67, -74), (-72, -51), (59, 111)],
-    # 同じ Fresno でも、地点表の座標（隣の格子）では差がほぼ無い。
+    # 同じ Fresno でも、市の座標（隣の格子）では差がほぼ無かった。
     "fresno_city": (241, 243),
 }
 GAZETTEER = ("https://www2.census.gov/geo/docs/maps-data/data/gazetteer/"
@@ -803,13 +804,14 @@ def _airport_check() -> str:
     ])
     return f'''        <p>We checked the estimate once against hourly readings at {len(rows)} airports, from November 1 through
            {escape(through)}, using each airport's own coordinates. At all {len(rows)}, the estimate and the readings
-           agreed on whether this winter was above or below its 10-winter average. The size of that difference
-           was off by {min(gaps)} to {max(gaps)} hours.</p>
+           agreed on whether winter {escape(AIRPORT_CHECK["winter"])} was above or below the average of the 10 winters
+           before it. The size of that difference was off by {min(gaps)} to {max(gaps)} hours.</p>
         <p>The totals themselves were off by as much as {abs(worst[1] - worst[3])} hours, at {escape(worst[0].split(",")[0])}.
            If your total is close to what your tree needs, check the nearest weather station before you decide.</p>
-        <p>A short distance can change the answer. At the Fresno airport the readings and the estimate both showed
-           more chill than average, but the point for the city of Fresno in the table above falls in the next grid
-           square, where the estimate was {now} against an average of {average}, almost no difference. Where
+        <p>A short distance can change the answer. In the same check, through {escape(through)}, the readings and
+           the estimate at the Fresno airport both showed more chill than average. A point in the city of Fresno
+           falls in the next grid square, and the estimate there was {now} against an average of {average}, almost
+           no difference. Where
            temperatures change over a few miles, as in valleys and near mountains, trust the nearest station first.</p>
         <details class="season-numbers">
           <summary>See the {len(rows)} airports</summary>

@@ -8,18 +8,26 @@
 
 import contextlib
 import datetime as dt
+import http.client
 import importlib.util
 import io
 import json
 import pathlib
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "_deploy-now"))
+import chillcast_pages  # noqa: E402
+
 PAGE_SCRIPT = ROOT / "_deploy-now/chillcast-this-winter.js"
+CALCULATOR_SCRIPT = ROOT / "_deploy-now/chillcast-calculator.js"
+DOM_SCRIPT = ROOT / "scripts/this_winter_dom.js"
 NODE = shutil.which("node")
 
 
@@ -34,14 +42,14 @@ build = _load("build_chillcast_pages", "build-chillcast-pages.py")
 zips = _load("build_chillcast_zip", "build-chillcast-zip.py")
 
 
-def run_node(expression: str, payload) -> object:
-    """page（chillcast-this-winter.js の export）と input を使う式を評価する。"""
+def run_node(expression: str, payload, script_path: pathlib.Path = PAGE_SCRIPT) -> object:
+    """page（script_path の export）と input を使う式を評価する。"""
     script = (
         "const page = require(process.argv[1]);"
         "const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
         f"process.stdout.write(JSON.stringify({expression}));"
     )
-    result = subprocess.run([NODE, "-e", script, str(PAGE_SCRIPT)], input=json.dumps(payload),
+    result = subprocess.run([NODE, "-e", script, str(script_path)], input=json.dumps(payload),
                             capture_output=True, text=True, check=True)
     return json.loads(result.stdout)
 
@@ -180,6 +188,25 @@ class SeasonParityTests(unittest.TestCase):
             with self.subTest(end=end):
                 self.assert_same(*self._both(target, end, varied))
 
+    def test_hand_counted_season(self):
+        # 過去は 1 日 1〜10 時間、今季は 3 時間を 10 日分。平均 55 に対して 25 少なく、45%。
+        mine, theirs = self._both(2026, dt.date(2026, 11, 10),
+                                  lambda winter, day: 3 if winter == 2026 else winter - 2015)
+        self.assertEqual(theirs["current"]["fortyFive"], 30)
+        self.assertEqual((theirs["average"], theirs["difference"], theirs["percent"]), (55, -25, 45))
+        self.assertEqual((theirs["wintersWithMore"], theirs["wintersWithLess"]), (7, 2))
+        self.assert_same(mine, theirs)
+
+    def test_last_complete_day_needs_the_23rd_hour(self):
+        for last_hour, expected in ((10, dt.date(2026, 12, 21)), (23, dt.date(2026, 12, 22))):
+            values = {f"2026122{day}{hour:02d}": 5.0 for day in (1, 2) for hour in range(24)
+                      if day == 1 or hour <= last_hour}
+            with self.subTest(last_hour=last_hour):
+                self.assertEqual(build.last_complete_day(values), expected)
+                end = run_node("page.readTemperatures({ properties: { parameter: { T2M: input } } }).dataEnd",
+                               values, CALCULATOR_SCRIPT)
+                self.assertEqual(dt.datetime.fromtimestamp(end / 1000, dt.timezone.utc).date(), expected)
+
     def test_half_hour_average_rounds_the_same_way(self):
         # 1 日だけの比較で、過去の平均が 4.5 と 5.5 になる 2 通り。偶数丸めなら 4 と 6 になる。
         for low, expected in ((4, 5), (5, 6)):
@@ -277,6 +304,14 @@ class ZipTests(unittest.TestCase):
 
 
 class ZipDataTests(unittest.TestCase):
+    def test_missing_first_digit_stops_before_writing(self):
+        points = {f"{digit}0001": [40.0, -90.0] for digit in range(10)}
+        self.assertEqual(len(zips.split_by_first_digit(points)), 10)
+        del points["70001"]
+        with self.assertRaises(SystemExit) as caught:
+            zips.split_by_first_digit(points)
+        self.assertIn("7 で始まる", str(caught.exception))
+
     def test_reader_strips_trailing_spaces_and_keeps_leading_zeros(self):
         lines = ["GEOID\tALAND\tINTPTLAT\tINTPTLONG   \n", "00601\t1\t18.180555\t-66.749961   \n", "\n"]
         self.assertEqual(zips.read_gazetteer(lines), {"00601": [18.2, -66.7]})
@@ -297,38 +332,153 @@ class ZipDataTests(unittest.TestCase):
 class SnapshotWriteTests(unittest.TestCase):
     """取得を差し替えて、書き込みの条件と締め日の揃え方を確かめる。"""
 
+    TODAY = dt.date(2026, 12, 26)
+
     def _run(self, download):
+        """(終了コード, 書き出した内容, 標準出力) を返す。"""
+        output = io.StringIO()
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "season.json"
             normals = build.DATA_PATH.read_bytes()
             with mock.patch.object(build, "SEASON_PATH", path), \
                     mock.patch.object(build, "probe_version", lambda: "test"), \
                     mock.patch.object(build, "download_hourly", download), \
-                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                code = build.build_season_snapshot()
+                    contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                code = build.build_season_snapshot(self.TODAY)
             self.assertEqual(build.DATA_PATH.read_bytes(), normals, "平年値を書き換えています")
-            return code, json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+            written = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+            return code, written, output.getvalue()
 
     def test_every_place_is_cut_at_the_slowest_place(self):
-        today = dt.date.today()
-        target = build.latest_winter(today)
-        late = winters(target, today - dt.timedelta(days=5), lambda winter, day: 2)
-        full = winters(target, today - dt.timedelta(days=3), lambda winter, day: 2)
-        code, written = self._run(lambda site, start, end: late if site["slug"] == "fresno" else full)
+        # 過去は 1 日 1〜10 時間、今季は 3 時間。Fresno だけ 12/21 まで、ほかは 12/23 まで。
+        def cold(winter, day):
+            return 3 if winter == 2026 else winter - 2015
+
+        late = winters(2026, dt.date(2026, 12, 21), cold)
+        full = winters(2026, dt.date(2026, 12, 23), cold)
+        code, written, output = self._run(lambda site, start, end: late if site["slug"] == "fresno" else full)
         self.assertEqual(code, 0)
+        self.assertIn("取得できた地点 55 / 55、失敗 0 件", output)
+        self.assertEqual((written["generated_on"], written["through"], written["winter"], written["complete"]),
+                         ("2026-12-26", "2026-12-21", "2026–27", False))
+        self.assertEqual((written["past_winters"][0], written["past_winters"][-1]), ("2016–17", "2025–26"))
         self.assertEqual(len(written["sites"]), 55)
-        self.assertEqual({site["hours"] for site in written["sites"]}, {written["sites"][0]["average"]})
+        for site in written["sites"]:
+            with self.subTest(slug=site["slug"]):
+                # 11/1〜12/21 は 51 日
+                self.assertEqual(site["hours"], 153)
+                self.assertEqual(site["past_hours"], [51 * n for n in range(1, 11)])
+                # 平均 280.5 は切り上げて 281
+                self.assertEqual((site["average"], site["difference"]), (281, -128))
+                self.assertEqual((site["winters_with_more"], site["winters_with_less"]), (7, 2))
 
     def test_one_failed_place_keeps_the_committed_file(self):
-        today = dt.date.today()
-        values = winters(build.latest_winter(today), today, lambda winter, day: 2)
+        values = winters(2026, dt.date(2026, 12, 23), lambda winter, day: 2)
 
         def download(site, start, end):
             if site["slug"] == "fresno":
                 raise RuntimeError("テスト用の取得失敗")
             return values
 
-        self.assertEqual(self._run(download), (1, None))
+        code, written, output = self._run(download)
+        self.assertEqual((code, written), (1, None))
+        self.assertIn("取得できた地点 54 / 55、失敗 1 件", output)
+        self.assertIn("Fresno, California: テスト用の取得失敗", output)
+
+
+class DownloadRetryTests(unittest.TestCase):
+    """応答が途中で切れたときに取り直し、続けば失敗として返すこと。"""
+
+    SITE = {"lat": 32.6, "lon": -83.9}
+
+    class Response:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self, *_):
+            if isinstance(self.body, Exception):
+                raise self.body
+            return self.body
+
+    def _download(self, bodies):
+        with mock.patch.object(build.urllib.request, "urlopen",
+                               side_effect=[self.Response(body) for body in bodies]) as opened, \
+                mock.patch.object(build.time, "sleep"):
+            try:
+                return build.download_hourly(self.SITE, dt.date(2026, 1, 1), dt.date(2026, 1, 2)), opened.call_count
+            except RuntimeError as error:
+                return str(error), opened.call_count
+
+    def test_retries_a_broken_response(self):
+        good = b'{"properties": {"parameter": {"T2M": {"2026010100": 5.0}}}}'
+        for broken in (http.client.IncompleteRead(b"{"), ConnectionResetError("reset"), b'{"properties": {'):
+            with self.subTest(broken=type(broken).__name__):
+                self.assertEqual(self._download([broken, good]), ({"2026010100": 5.0}, 2))
+
+    def test_gives_up_as_a_failed_place(self):
+        message, calls = self._download([http.client.IncompleteRead(b"{")] * build.RETRIES)
+        self.assertIn("NASA POWER の取得に失敗", message)
+        self.assertEqual(calls, build.RETRIES)
+
+
+@unittest.skipUnless(NODE, "node が見つからないので JavaScript 側を実行できません")
+class PageFlowTests(unittest.TestCase):
+    """ZIP の入力から表示までを通す。DOM の代わりは this_winter_dom.js にある。"""
+
+    @classmethod
+    def setUpClass(cls):
+        page = chillcast_pages.render_season_page(chillcast_pages.load_season(), chillcast_pages.load_varieties())
+        ids = re.findall(r'\bid="([^"]+)"', page)
+        result = subprocess.run(
+            [NODE, str(DOM_SCRIPT), str(PAGE_SCRIPT), str(ROOT / "_deploy-now/chillcast_zip"), json.dumps(ids)],
+            capture_output=True, text=True, timeout=60)
+        if result.returncode:
+            raise AssertionError(result.stderr)
+        cls.seen = json.loads(result.stdout)
+
+    def test_requests_the_rounded_point_of_the_zip(self):
+        self.assertEqual(self.seen["requests"], [["42.1", "-72.6"], ["32.6", "-83.9"]])
+        self.assertEqual(self.seen["lastPoint"], ["32.8", "-86.6"])
+
+    def test_shows_the_answer_for_the_last_zip(self):
+        # 11/1〜12/22 の 52 日。今季は 1 日 3 時間、過去は 1〜10 時間。
+        self.assertFalse(self.seen["hidden"])
+        self.assertEqual(self.seen["answer"],
+                         "156 chill hours so far, 130 fewer than the average of the last 10 winters by this date")
+        self.assertEqual(self.seen["rank"],
+                         "Of the last 10 winters, 7 had more chill, 2 had less, and 1 had the same by this date."
+                         " This winter is 45% below average so far.")
+        self.assertEqual(self.seen["scope"],
+                         "Data through Dec 22, 2026, the last complete day NASA POWER has published."
+                         " Estimated for ZIP 31030 at 32.6, -83.9.")
+        self.assertEqual(self.seen["chart-title"], "Chill hours from Nov 1 to Dec 22, each winter")
+        self.assertEqual(self.seen["need"],
+                         "This winter needs 644 more. 4 of the last 10 winters reached 800 hours here"
+                         " by the end of February.")
+
+    def test_bars_and_other_models_match_the_answer(self):
+        self.assertEqual(len(self.seen["bars"]), 11)
+        self.assertEqual(self.seen["bars"][0], ["2026–27", "30%", "156"])
+        self.assertEqual(self.seen["bars"][1], ["2025–26", "100%", "520"])
+        # Utah は 5°C が 1、14°C が 0 なので、45°F Hours と同じ数になる
+        self.assertIn("Utah units, Nov 1 to Dec 22|156.0|286.0|130.0 fewer", self.seen["models"])
+        self.assertRegex(self.seen["models"], r"Dynamic portions, Sep 1 to Dec 22\|[\d.]+\|[\d.]+\|[\d.]+ fewer")
+
+    def test_url_keeps_only_a_zip_that_can_be_opened_again(self):
+        self.assertEqual(self.seen["urls"], {
+            "zip": "?zip=31030", "offline": "?zip=01001",
+            "malformed": "", "unknown": "", "denied": "", "located": "", "badPoint": "", "point": "", "south": ""})
+        self.assertIn("did not load", self.seen["offline"])
+
+    def test_southern_hemisphere_is_refused_without_a_request(self):
+        self.assertIn("does not cover places south of the equator", self.seen["south"])
+        self.assertEqual(self.seen["southRequests"], 0)
 
 
 if __name__ == "__main__":

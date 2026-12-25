@@ -8,6 +8,8 @@ title と description の重複を検査する。数値そのものではなく�
 """
 
 import datetime as dt
+import html
+import importlib.util
 import json
 import pathlib
 import re
@@ -192,6 +194,11 @@ class SeasonPageTests(unittest.TestCase):
         self.assertIn("off by 7 to 61 hours", section)
         self.assertIn("as much as 163 hours, at Fresno", section)
         self.assertIn("241 against an average of 243", section)
+        # 表を更新しても食い違わないよう、日付と冬の名前で書き、表や「今季」を指さない
+        self.assertIn("In the same check, through December 22, 2026,", section)
+        self.assertIn("whether winter 2026–27 was above or below", section)
+        self.assertNotIn("table above", section)
+        self.assertNotIn("this winter", section)
         self.assertIn(chillcast_pages.AIRPORT_ARCHIVE, section)
 
     def test_calculator_script_keeps_the_plain_store_link(self):
@@ -212,6 +219,53 @@ class SeasonPageTests(unittest.TestCase):
                 self.assertIn(f"<td>{site['hours']}</td><td>{site['average']}</td>", table)
                 published = chillcast_pages.is_published(site)
                 self.assertEqual(f'href="{chillcast_pages.site_path(site)}"' in table, published)
+
+    def test_table_words_match_the_numbers(self):
+        sites = [
+            {"slug": "a", "country_slug": "united-states", "name": "Fewtown", "region": "Ohio", "hours": 100,
+             "average": 130, "difference": -30, "winters_with_more": 8, "winters_with_less": 1},
+            {"slug": "b", "country_slug": "united-states", "name": "Lesston", "region": "Ohio", "hours": 90,
+             "average": 91, "difference": -1, "winters_with_more": 5, "winters_with_less": 4},
+            {"slug": "c", "country_slug": "united-states", "name": "Moreville", "region": "Utah", "hours": 70,
+             "average": 50, "difference": 20, "winters_with_more": 2, "winters_with_less": 7},
+            {"slug": "d", "country_slug": "united-states", "name": "Sameburg", "region": "Utah", "hours": 60,
+             "average": 60, "difference": 0, "winters_with_more": 3, "winters_with_less": 6},
+        ]
+        table = chillcast_pages._season_table({**self.season, "sites": sites})
+        self.assertIn("2 places had fewer chill hours than their average and 1 had more.", " ".join(table.split()))
+        rows = [re.sub(r"<[^>]+>", "|", row) for row in re.findall(r"<tr>(.*?)</tr>", table)[1:]]
+        self.assertEqual([re.sub(r"\|+", "|", row).strip("|") for row in rows], [
+            "Fewtown, Ohio|100|130|30 fewer|8 had more, 1 had less",
+            "Lesston, Ohio|90|91|1 fewer|5 had more, 4 had less",
+            "Moreville, Utah|70|50|20 more|2 had more, 7 had less",
+            "Sameburg, Utah|60|60|same|3 had more, 6 had less",
+        ])
+
+    def test_variety_choices_carry_their_own_requirement(self):
+        found = re.findall(r'<option data-hours="(\d+)">([^<]+) \((\d+) hours\)</option>', self.page)
+        expected = sorted((v["name"], v["chillHoursRequirement"]) for v in chillcast_pages.load_varieties())
+        self.assertEqual(sorted((html.unescape(name), int(hours)) for hours, name, _ in found), expected)
+        self.assertTrue(all(hours == shown for hours, _, shown in found))
+
+    def test_every_id_the_script_uses_is_on_the_page(self):
+        script = (HERE / "chillcast-this-winter.js").read_text(encoding="utf-8")
+        ids = set(re.findall(r'byId\("([^"]+)"\)', script))
+        self.assertGreater(len(ids), 15)
+        self.assertEqual([name for name in sorted(ids) if self.page.count(f' id="{name}"') != 1], [])
+
+    def test_scripts_and_zip_files_are_deployed(self):
+        spec = importlib.util.spec_from_file_location("build_deploy_now", HERE.parent / "scripts/build-deploy-now.py")
+        deploy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(deploy)
+        served = {f"/{target}": HERE.parent / source for source, target in deploy.FILES_TO_COPY.items()}
+        scripts = re.findall(r'<script src="([^"]+)" defer>', self.page)
+        self.assertEqual(scripts, ["/assets/chillcast-calculator.js", "/assets/chillcast-this-winter.js"])
+        for path in [*scripts, *(f"/assets/chillcast-zip/{digit}.json" for digit in range(10)),
+                     "/google7e8c3a77807ce395.html"]:
+            with self.subTest(path=path):
+                self.assertIn(path, served)
+                self.assertEqual(served[path].name, path.rsplit("/", 1)[1])
+                self.assertTrue(served[path].is_file())
 
     def test_snapshot_numbers_agree_with_each_other(self):
         for site in self.season["sites"]:

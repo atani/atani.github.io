@@ -421,7 +421,7 @@
     var season = el("p", "chill-note", "This calculator shows the ten-season average only. ");
     // 今季のページは 11/1 起点の北半球の冬だけを扱うので、南半球では案内しない。
     if (result.hemisphere === "north") {
-      var seasonLink = el("a", null, "Compare this winter so far with that average");
+      var seasonLink = el("a", null, "Compare this winter so far with the last 10 winters by the same date");
       seasonLink.href = THIS_WINTER;
       season.appendChild(seasonLink);
       season.appendChild(document.createTextNode(". "));

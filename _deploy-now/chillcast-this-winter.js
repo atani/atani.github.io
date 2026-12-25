@@ -234,9 +234,11 @@
       status.className = "chill-status" + (kind ? " chill-status--" + kind : "");
     }
 
-    // 新しい計算を始め、まだ有効かどうかを返す関数を渡す。
-    function begin() {
+    // 新しい計算を始め、まだ有効かどうかを返す関数を渡す。前の計算の ZIP が URL に
+    // 残らないよう、ここで必ず書き換える。zip は ZIP で計算するときだけ渡す。
+    function begin(zip) {
       var mine = ++ticket;
+      rememberZip(zip);
       loader.cancel();
       season = null;
       result.hidden = true;
@@ -244,7 +246,7 @@
       return function () { return mine === ticket; };
     }
 
-    // ZIP で計算したときだけ URL に残す。位置情報と座標は載せない。
+    // 位置情報と座標は URL に載せない。
     function rememberZip(zip) {
       var url = new URL(window.location.href);
       if (zip) url.searchParams.set("zip", zip);
@@ -343,7 +345,7 @@
       result.hidden = false;
     }
 
-    function calculate(latitude, longitude, label, zip, isCurrent, fromUser) {
+    function calculate(latitude, longitude, label, isCurrent, fromUser) {
       // 南半球は 11/1 起点の冬が無いので、NASA へ送る前に断る。
       if (latitude < 0) {
         rememberZip(null);
@@ -356,7 +358,6 @@
       }
       var lat = Math.round(latitude * 10) / 10;
       var lon = Math.round(longitude * 10) / 10;
-      rememberZip(zip);
       setStatus("Fetching hourly temperatures from NASA POWER for this winter and the last 10. This usually takes a few seconds.", "busy");
       loader.load(lat, lon, function (payload) {
         var temperatures = core.readTemperatures(payload);
@@ -404,8 +405,8 @@
     }
 
     function startZip(text, fromUser) {
-      var isCurrent = begin();
       var zip = normaliseZip(text);
+      var isCurrent = begin(zip);
       zipField.setAttribute("aria-invalid", String(!zip));
       if (!zip) {
         setStatus("Enter a 5-digit US ZIP code, such as 31030.", "error");
@@ -425,17 +426,19 @@
           if (!isCurrent()) return;
           var point = lookupZip(shard, zip);
           if (!point) {
+            rememberZip(null);
             zipField.setAttribute("aria-invalid", "true");
             setStatus("ZIP " + zip + " is not in the Census Bureau's ZIP code areas. ZIP codes used only " +
               "for PO boxes are usually missing. Try a neighboring ZIP code, or enter coordinates above.", "error");
             suggestZips(shard, zip);
             return;
           }
-          calculate(point[0], point[1], "ZIP " + zip, zip, isCurrent, fromUser);
+          calculate(point[0], point[1], "ZIP " + zip, isCurrent, fromUser);
         })
         .catch(function () {
           clearTimeout(timer);
           if (!isCurrent()) return;
+          // 通信の失敗なので、再読み込みでやり直せるよう ZIP は URL に残す。
           setStatus("The ZIP code list did not load. Check your connection and try again, or enter coordinates above.", "error");
         });
     }
@@ -446,7 +449,7 @@
     });
 
     byId("season-geo").addEventListener("click", function () {
-      var isCurrent = begin();
+      var isCurrent = begin(null);
       if (!navigator.geolocation) {
         setStatus("This browser does not offer location access. Enter a ZIP code or coordinates.", "error");
         return;
@@ -455,7 +458,7 @@
       navigator.geolocation.getCurrentPosition(
         function (position) {
           if (!isCurrent()) return;
-          calculate(position.coords.latitude, position.coords.longitude, "your location", null, isCurrent, true);
+          calculate(position.coords.latitude, position.coords.longitude, "your location", isCurrent, true);
         },
         function () {
           if (!isCurrent()) return;
@@ -467,7 +470,7 @@
 
     byId("season-coords-form").addEventListener("submit", function (event) {
       event.preventDefault();
-      var isCurrent = begin();
+      var isCurrent = begin(null);
       var latText = byId("season-lat").value;
       var lonText = byId("season-lon").value;
       var latitude = Number(latText);
@@ -476,7 +479,7 @@
         setStatus("Enter a latitude between -90 and 90 and a longitude between -180 and 180.", "error");
         return;
       }
-      calculate(latitude, longitude, "the point you entered", null, isCurrent, true);
+      calculate(latitude, longitude, "the point you entered", isCurrent, true);
     });
 
     varietyField.addEventListener("change", function () {

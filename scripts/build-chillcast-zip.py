@@ -41,6 +41,10 @@ def split_by_first_digit(points: dict[str, list[float]]) -> dict[str, dict[str, 
     shards: dict[str, dict[str, list[float]]] = {str(digit): {} for digit in range(10)}
     for code in sorted(points):
         shards[code[0]][code] = points[code]
+    # 途中で切れた元データで、公開中の表を空にしない。書き込む前に止める。
+    empty = [digit for digit, shard in shards.items() if not shard]
+    if empty:
+        raise SystemExit(f"{', '.join(empty)} で始まる ZIP が 1 件もありません。元データを確かめてください")
     return shards
 
 
