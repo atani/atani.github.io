@@ -7,6 +7,9 @@ title と description の重複を検査する。数値そのものではなく�
     python3 -m unittest discover -s _deploy-now -p 'test_*.py' -v
 """
 
+import datetime as dt
+import html
+import importlib.util
 import json
 import pathlib
 import re
@@ -37,7 +40,8 @@ class GeneratedPagesTests(unittest.TestCase):
         data = chillcast_pages.load_data()
         varieties = chillcast_pages.load_varieties()
         countries = {site["country_slug"] for site in data["sites"]}
-        expected = 2 + len(countries) + len(chillcast_pages.PUBLISHED_SITES) + len(varieties)
+        # 地点の一覧・品種の一覧・今季のページ
+        expected = 3 + len(countries) + len(chillcast_pages.PUBLISHED_SITES) + len(varieties)
         self.assertEqual(len(self.pages), expected)
 
     def test_no_duplicate_url_paths(self):
@@ -146,6 +150,148 @@ class GeneratedPagesTests(unittest.TestCase):
         index = self.html[chillcast_pages.CHILL_ROOT]
         tail = index.split('id="chill-varieties">', 1)[1]
         self.assertEqual(tail.count("</script>"), 1)
+
+
+class SeasonPageTests(unittest.TestCase):
+    """今季の同日比較のページと、そこへの導線。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = {path: html for path, _, html in chillcast_pages.build_pages()}
+        cls.page = cls.html[chillcast_pages.SEASON_PATH]
+        cls.season = chillcast_pages.load_season()
+
+    def test_only_this_page_uses_the_campaign_link(self):
+        campaign = ('href="https://apps.apple.com/app/apple-store/id6785241430'
+                    '?pt=129044417&amp;ct=season-check-2612&amp;mt=8"')
+        self.assertEqual(chillcast_pages.STORE, "https://apps.apple.com/us/app/id6785241430")
+        for path, html in self.html.items():
+            with self.subTest(path=path):
+                if path == chillcast_pages.SEASON_PATH:
+                    self.assertEqual(html.count(campaign), 2)
+                    self.assertNotIn(chillcast_pages.STORE, html)
+                else:
+                    self.assertNotIn("season-check-2612", html)
+                    self.assertIn(f'href="{chillcast_pages.STORE}"', html)
+
+    def test_first_app_link_follows_the_tree_answer(self):
+        order = [self.page.index(mark) for mark in
+                 ('id="season-need"', "season-check-2612", "Two other chill models")]
+        self.assertEqual(order, sorted(order))
+
+    def test_airport_check_is_dated_and_agrees_with_its_own_numbers(self):
+        check = chillcast_pages.AIRPORT_CHECK
+        section = " ".join(self.page.split("How close is the estimate?", 1)[1].split("</section>", 1)[0].split())
+        self.assertEqual(len(check["rows"]), 6)
+        for (name, now, mean, estimate, estimate_mean), (gap, estimate_gap) in zip(
+                check["rows"], check["differences"]):
+            with self.subTest(name=name):
+                self.assertIn(name, section)
+                # 平均は整数に丸めた記録なので、差とのずれは 1 まで
+                self.assertLessEqual(abs(now - mean - gap), 1)
+                self.assertLessEqual(abs(estimate - estimate_mean - estimate_gap), 1)
+        self.assertIn("November 1 through December 22, 2026", section)
+        self.assertIn("off by 7 to 61 hours", section)
+        self.assertIn("as much as 163 hours, at Fresno", section)
+        self.assertIn("241 against an average of 243", section)
+        # 表を更新しても食い違わないよう、日付と冬の名前で書き、表や「今季」を指さない
+        self.assertIn("In the same check, through December 22, 2026,", section)
+        self.assertIn("whether winter 2026–27 was above or below", section)
+        self.assertNotIn("table above", section)
+        self.assertNotIn("this winter", section)
+        self.assertIn(chillcast_pages.AIRPORT_ARCHIVE, section)
+
+    def test_calculator_script_keeps_the_plain_store_link(self):
+        script = (HERE / "chillcast-calculator.js").read_text(encoding="utf-8")
+        self.assertIn(f'var STORE = "{chillcast_pages.STORE}";', script)
+        self.assertNotIn("season-check-2612", script)
+
+    def test_table_shows_every_us_place_with_the_snapshot_date(self):
+        sites = [site for site in json.loads((HERE / "chillcast_sites.json").read_text(encoding="utf-8"))
+                 if site["country"] == "United States"]
+        self.assertEqual({site["slug"] for site in self.season["sites"]}, {site["slug"] for site in sites})
+        table = self.page.split('id="places"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(table.count("<tr>"), len(sites) + 1)
+        date = dt.date.fromisoformat(self.season["through"])
+        self.assertIn(f"Snapshot through {date:%B} {date.day}, {date.year}", table)
+        for site in self.season["sites"]:
+            with self.subTest(slug=site["slug"]):
+                self.assertIn(f"<td>{site['hours']}</td><td>{site['average']}</td>", table)
+                published = chillcast_pages.is_published(site)
+                self.assertEqual(f'href="{chillcast_pages.site_path(site)}"' in table, published)
+
+    def test_table_words_match_the_numbers(self):
+        sites = [
+            {"slug": "a", "country_slug": "united-states", "name": "Fewtown", "region": "Ohio", "hours": 100,
+             "average": 130, "difference": -30, "winters_with_more": 8, "winters_with_less": 1},
+            {"slug": "b", "country_slug": "united-states", "name": "Lesston", "region": "Ohio", "hours": 90,
+             "average": 91, "difference": -1, "winters_with_more": 5, "winters_with_less": 4},
+            {"slug": "c", "country_slug": "united-states", "name": "Moreville", "region": "Utah", "hours": 70,
+             "average": 50, "difference": 20, "winters_with_more": 2, "winters_with_less": 7},
+            {"slug": "d", "country_slug": "united-states", "name": "Sameburg", "region": "Utah", "hours": 60,
+             "average": 60, "difference": 0, "winters_with_more": 3, "winters_with_less": 6},
+        ]
+        table = chillcast_pages._season_table({**self.season, "sites": sites})
+        self.assertIn("2 places had fewer chill hours than their average and 1 had more.", " ".join(table.split()))
+        rows = [re.sub(r"<[^>]+>", "|", row) for row in re.findall(r"<tr>(.*?)</tr>", table)[1:]]
+        self.assertEqual([re.sub(r"\|+", "|", row).strip("|") for row in rows], [
+            "Fewtown, Ohio|100|130|30 fewer|8 had more, 1 had less",
+            "Lesston, Ohio|90|91|1 fewer|5 had more, 4 had less",
+            "Moreville, Utah|70|50|20 more|2 had more, 7 had less",
+            "Sameburg, Utah|60|60|same|3 had more, 6 had less",
+        ])
+
+    def test_variety_choices_carry_their_own_requirement(self):
+        found = re.findall(r'<option data-hours="(\d+)">([^<]+) \((\d+) hours\)</option>', self.page)
+        expected = sorted((v["name"], v["chillHoursRequirement"]) for v in chillcast_pages.load_varieties())
+        self.assertEqual(sorted((html.unescape(name), int(hours)) for hours, name, _ in found), expected)
+        self.assertTrue(all(hours == shown for hours, _, shown in found))
+
+    def test_every_id_the_script_uses_is_on_the_page(self):
+        script = (HERE / "chillcast-this-winter.js").read_text(encoding="utf-8")
+        ids = set(re.findall(r'byId\("([^"]+)"\)', script))
+        self.assertGreater(len(ids), 15)
+        self.assertEqual([name for name in sorted(ids) if self.page.count(f' id="{name}"') != 1], [])
+
+    def test_scripts_and_zip_files_are_deployed(self):
+        spec = importlib.util.spec_from_file_location("build_deploy_now", HERE.parent / "scripts/build-deploy-now.py")
+        deploy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(deploy)
+        served = {f"/{target}": HERE.parent / source for source, target in deploy.FILES_TO_COPY.items()}
+        scripts = re.findall(r'<script src="([^"]+)" defer>', self.page)
+        self.assertEqual(scripts, ["/assets/chillcast-calculator.js", "/assets/chillcast-this-winter.js"])
+        for path in [*scripts, *(f"/assets/chillcast-zip/{digit}.json" for digit in range(10)),
+                     "/google7e8c3a77807ce395.html"]:
+            with self.subTest(path=path):
+                self.assertIn(path, served)
+                self.assertEqual(served[path].name, path.rsplit("/", 1)[1])
+                self.assertTrue(served[path].is_file())
+
+    def test_snapshot_numbers_agree_with_each_other(self):
+        for site in self.season["sites"]:
+            past = site["past_hours"]
+            with self.subTest(slug=site["slug"]):
+                self.assertEqual(len(past), 10)
+                self.assertEqual(site["average"], (2 * sum(past) + 10) // 20)
+                self.assertEqual(site["difference"], site["hours"] - site["average"])
+                self.assertEqual(site["winters_with_more"], sum(hours > site["hours"] for hours in past))
+                self.assertEqual(site["winters_with_less"], sum(hours < site["hours"] for hours in past))
+
+    def test_linked_from_the_index_and_us_place_pages_only(self):
+        link = f'href="{chillcast_pages.SEASON_PATH}"'
+        self.assertIn(link, self.html[chillcast_pages.CHILL_ROOT].split('id="calculator"', 1)[0])
+        for country, slug in chillcast_pages.PUBLISHED_SITES:
+            with self.subTest(slug=slug):
+                html = self.html[f"{chillcast_pages.CHILL_ROOT}{country}/{slug}/"]
+                self.assertEqual(html.count(link), 1 if country == "united-states" else 0)
+
+    def test_does_not_start_the_ten_season_calculator(self):
+        self.assertNotIn('id="chill-calculator"', self.page)
+        self.assertNotIn("application/ld+json", self.page)
+
+    def test_search_console_file_is_one_exact_line(self):
+        name = "google7e8c3a77807ce395.html"
+        self.assertEqual((HERE / name).read_text(encoding="utf-8"), f"google-site-verification: {name}\n")
 
 
 class CalculatorPayloadTests(unittest.TestCase):

@@ -19,6 +19,7 @@
   var MIN_COVERAGE = 0.95;
   var TOP_FITS = 3;
   var STORE = "https://apps.apple.com/us/app/id6785241430";
+  var THIS_WINTER = "/chillcast/chill-hours/this-winter/";
   // 11 年分の hourly は応答が大きい。返らないまま待たせ続けないよう打ち切る。
   var FETCH_TIMEOUT_MS = 20000;
   // シーズン内でこれだけ続けて欠測していたら、そのシーズンは採用しない。
@@ -172,7 +173,8 @@
 
   // NASA POWER は不正な引数やサービス障害でも HTTP 200 のままエラー本文を返す
   // ことがある。生の TypeError を利用者に見せないよう、ここで形を確かめる。
-  function analyse(payload, requestedLatitude, requestedLongitude) {
+  // 有効な気温と、23 時まで揃っている最後の日を返す。
+  function readTemperatures(payload) {
     var raw = payload && payload.properties && payload.properties.parameter
       && payload.properties.parameter.T2M;
     if (!raw || typeof raw !== "object") {
@@ -194,6 +196,17 @@
     var lastDay = parseKey(lastKey);
     // 最終日は 23 時まで揃っているときだけ「完全な日」として扱う
     var dataEnd = lastKey.slice(8) === "23" ? lastDay : lastDay - 86400000;
+    return { values: values, dataEnd: dataEnd };
+  }
+
+  function apiVersion(payload) {
+    return (payload.header && payload.header.api && payload.header.api.version) || "";
+  }
+
+  function analyse(payload, requestedLatitude, requestedLongitude) {
+    var temperatures = readTemperatures(payload);
+    var values = temperatures.values;
+    var dataEnd = temperatures.dataEnd;
     var dataStart = parseKey(fetchStartKey());
     var grid = (payload.geometry && payload.geometry.coordinates) || null;
     // 半球は「要求した緯度」で決める。応答の格子座標は赤道付近で符号が
@@ -229,16 +242,77 @@
         utah: summarise(seasons, "utah"),
         dynamic: summarise(seasons, "dynamic")
       },
-      version: (payload.header && payload.header.api && payload.header.api.version) || "",
+      version: apiVersion(payload),
       coordinates: grid || [Number(requestedLongitude) || 0, latitude]
     };
+  }
+
+  function powerUrl(latitude, longitude) {
+    var query = new URLSearchParams({
+      parameters: "T2M",
+      community: "AG",
+      longitude: String(longitude),
+      latitude: String(latitude),
+      start: fetchStartKey(),
+      end: today().key,
+      format: "JSON"
+    });
+    return "https://power.larc.nasa.gov/api/temporal/hourly/point?" + query.toString();
+  }
+
+  // NASA POWER への要求を常に 1 本に保つ。進行中の要求は打ち切り、操作部も
+  // 無効にする。連続して押したときに先の応答が後の表示を上書きするのを防ぐ。
+  function createLoader(setBusy) {
+    var pending = null;
+
+    function cancel() {
+      if (!pending) return;
+      var previous = pending;
+      pending = null;
+      previous.abort();
+      setBusy(false);
+    }
+
+    function load(latitude, longitude, read, onResult, onError) {
+      if (pending) pending.abort();
+      var controller = new AbortController();
+      pending = controller;
+      setBusy(true);
+      var timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
+      // 現在の要求なら true。差し替えられた古い要求は結果を捨てる。
+      var settle = function () {
+        clearTimeout(timer);
+        if (pending !== controller) return false;
+        pending = null;
+        setBusy(false);
+        return true;
+      };
+
+      fetch(powerUrl(latitude, longitude), { signal: controller.signal })
+        .then(function (response) {
+          if (!response.ok) throw new Error("NASA POWER replied with HTTP " + response.status + ".");
+          return response.json();
+        })
+        .then(function (payload) {
+          var result = read(payload);
+          if (!settle()) return;
+          onResult(result);
+        })
+        .catch(function (error) {
+          var timedOut = Boolean(error && error.name === "AbortError");
+          if (!settle()) return;
+          onError(error, timedOut);
+        });
+    }
+
+    return { load: load, cancel: cancel };
   }
 
   // ---- DOM ----
 
   var form, output, status, varieties;
   var controls = [];
-  var pending = null;
+  var loader = createLoader(setBusy);
 
   function setBusy(busy) {
     for (var i = 0; i < controls.length; i++) {
@@ -344,8 +418,16 @@
     link.href = STORE;
     cta.appendChild(link);
     output.appendChild(cta);
-    output.appendChild(el("p", "chill-note",
-      "This page shows the ten-season average only. ChillCast tracks this season's running total on your iPhone."));
+    var season = el("p", "chill-note", "This calculator shows the ten-season average only. ");
+    // 今季のページは 11/1 起点の北半球の冬だけを扱うので、南半球では案内しない。
+    if (result.hemisphere === "north") {
+      var seasonLink = el("a", null, "Compare this winter so far with the last 10 winters by the same date");
+      seasonLink.href = THIS_WINTER;
+      season.appendChild(seasonLink);
+      season.appendChild(document.createTextNode(". "));
+    }
+    season.appendChild(document.createTextNode("ChillCast tracks this season's running total on your iPhone."));
+    output.appendChild(season);
 
     var stamp = today();
     output.appendChild(el("p", "chill-note",
@@ -369,58 +451,23 @@
     output.innerHTML = "";
     setStatus("Fetching ten years of hourly temperatures from NASA POWER. This usually takes a few seconds.", "busy");
 
-    var query = new URLSearchParams({
-      parameters: "T2M",
-      community: "AG",
-      longitude: String(longitude),
-      latitude: String(latitude),
-      start: fetchStartKey(),
-      end: today().key,
-      format: "JSON"
+    loader.load(latitude, longitude, function (payload) {
+      return analyse(payload, latitude, longitude);
+    }, function (result) {
+      setStatus("");
+      render(label, result);
+      output.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, function (error, timedOut) {
+      output.innerHTML = "";
+      setStatus(
+        timedOut
+          ? "NASA POWER did not answer within " + Math.round(FETCH_TIMEOUT_MS / 1000) +
+            " seconds. Try again in a minute, or open one of the location pages below."
+          : "Could not calculate chill for this point. " + (error && error.message ? error.message : "") +
+            " NASA POWER may be busy or offline; try again in a minute, or open one of the location pages below.",
+        "error"
+      );
     });
-    var url = "https://power.larc.nasa.gov/api/temporal/hourly/point?" + query.toString();
-
-    // 進行中の要求は打ち切り、ボタンも無効にする。連続して押したときに
-    // 先の応答が後の表示を上書きするのを防ぐ。
-    if (pending) pending.abort();
-    var controller = new AbortController();
-    pending = controller;
-    setBusy(true);
-    var timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
-    // 現在の要求なら true。差し替えられた古い要求は結果を捨てる。
-    var settle = function () {
-      clearTimeout(timer);
-      if (pending !== controller) return false;
-      pending = null;
-      setBusy(false);
-      return true;
-    };
-
-    fetch(url, { signal: controller.signal })
-      .then(function (response) {
-        if (!response.ok) throw new Error("NASA POWER replied with HTTP " + response.status + ".");
-        return response.json();
-      })
-      .then(function (payload) {
-        var result = analyse(payload, latitude, longitude);
-        if (!settle()) return;
-        setStatus("");
-        render(label, result);
-        output.scrollIntoView({ behavior: "smooth", block: "start" });
-      })
-      .catch(function (error) {
-        var timedOut = error && error.name === "AbortError";
-        if (!settle()) return;
-        output.innerHTML = "";
-        setStatus(
-          timedOut
-            ? "NASA POWER did not answer within " + Math.round(FETCH_TIMEOUT_MS / 1000) +
-              " seconds. Try again in a minute, or open one of the location pages below."
-            : "Could not calculate chill for this point. " + (error && error.message ? error.message : "") +
-              " NASA POWER may be busy or offline; try again in a minute, or open one of the location pages below.",
-          "error"
-        );
-      });
   }
 
   function init() {
@@ -484,18 +531,32 @@
     });
   }
 
+  var api = {
+    SEASON_COUNT: SEASON_COUNT,
+    FETCH_TIMEOUT_MS: FETCH_TIMEOUT_MS,
+    analyse: analyse,
+    readTemperatures: readTemperatures,
+    apiVersion: apiVersion,
+    utahUnit: utahUnit,
+    accumulate: accumulate,
+    summarise: summarise,
+    seasonBounds: seasonBounds,
+    seasonLabel: seasonLabel,
+    completeYears: completeYears,
+    createLoader: createLoader,
+    today: today,
+    el: el,
+    table: table
+  };
+
+  // 今季のページ（chillcast-this-winter.js）が同じ計算と取得を使うための口。
+  if (typeof window !== "undefined") window.ChillCastCalculator = api;
+
   // Node から Python の計算と突き合わせるための口（scripts/test_js_python_parity.py）。
   // export の有無で init() の呼び出しを止めない。ページに module を定義する別の
   // スクリプトが入っても、計算機が黙って動かなくなることはない。
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = {
-      analyse: analyse,
-      utahUnit: utahUnit,
-      accumulate: accumulate,
-      summarise: summarise,
-      seasonBounds: seasonBounds,
-      completeYears: completeYears
-    };
+    module.exports = api;
   }
 
   if (typeof document !== "undefined") {

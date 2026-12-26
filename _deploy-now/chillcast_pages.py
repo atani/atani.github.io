@@ -10,6 +10,7 @@
 数値だけ載せ、リンクにはしない。
 """
 
+import datetime as dt
 import json
 import math
 import pathlib
@@ -26,6 +27,40 @@ POWER_REFERENCING = "https://power.larc.nasa.gov/docs/referencing/"
 CHILL_ROOT = "/chillcast/chill-hours/"
 VARIETY_ROOT = "/chillcast/varieties/"
 CALCULATOR_SRC = "/assets/chillcast-calculator.js"
+
+# 今季の同日比較のページ。App Store への流入を分けて数えるため、このページだけ
+# Campaign Link を使う。ほかのページは STORE のまま。
+SEASON_PATH = f"{CHILL_ROOT}this-winter/"
+SEASON_SRC = "/assets/chillcast-this-winter.js"
+SEASON_STORE = ("https://apps.apple.com/app/apple-store/id6785241430"
+                "?pt=129044417&ct=season-check-2612&mt=8")
+TEXAS_CHILL = "https://etweather.tamu.edu/chill"
+GEORGIA_CHILL = "https://site.extension.uga.edu/peaches/tag/chill-hours/"
+CLANTON_REPORT = "https://specialtycropgrower.com/alabama-chill-hours-peaches-vinson/"
+AIRPORT_ARCHIVE = "https://mesonet.agron.iastate.edu/request/download.phtml"
+# 空港の観測値との照合。1 回だけ行った固定の記録なので、スナップショットを
+# 更新しても書き換えない。観測は Iowa State の ASOS 保管庫の定時報（32〜45°F）で、
+# 報告の無い時間の分は「数えた時間 × 全時間 ÷ 報告のあった時間」で補ってある。
+# 推定は空港の座標（0.1° に丸めた値）の NASA POWER。どちらも 11/1 から数える。
+AIRPORT_CHECK = {
+    "winter": "2026–27",
+    "through": "2026-12-22",
+    # (空港, 観測の今季, 観測の 10 冬平均, 推定の今季, 推定の 10 冬平均)
+    "rows": [
+        ("Yakima, WA (YKM)", 770, 626, 780, 606),
+        ("Seattle, WA (SEA)", 500, 637, 662, 783),
+        ("Fresno, CA (FAT)", 385, 273, 222, 171),
+        ("Macon, GA (MCN)", 235, 302, 218, 292),
+        ("Dallas, TX (DAL)", 167, 239, 263, 314),
+        ("Rochester, NY (ROC)", 700, 641, 681, 570),
+    ],
+    # 差は丸める前の平均から出した記録値。平均の表示値から引くと 1 ずれる地点がある。
+    "differences": [(143, 174), (-137, -121), (112, 51), (-67, -74), (-72, -51), (59, 111)],
+    # 同じ Fresno でも、市の座標（隣の格子）では差がほぼ無かった。
+    "fresno_city": (241, 243),
+}
+GAZETTEER = ("https://www2.census.gov/geo/docs/maps-data/data/gazetteer/"
+             "2024_Gazetteer/2024_Gaz_zcta_national.zip")
 
 NEARBY_COUNT = 5
 TOP_FITS = 3
@@ -57,6 +92,9 @@ DISCLAIMER = (
     "measurements. Check your local extension service for station data."
 )
 NON_ENDORSEMENT = "NASA does not endorse ChillCast."
+POWER_SOURCE = (
+    f'<a href="{POWER}">NASA POWER</a> hourly 2-metre air temperature (MERRA-2).'
+)
 POWER_CREDIT = (
     "The data was obtained from the National Aeronautics and Space Administration (NASA) "
     "Langley Research Center's Prediction Of Worldwide Energy Resources (POWER) project "
@@ -224,6 +262,10 @@ def load_data() -> dict:
     return json.loads((HERE / "chillcast_data.json").read_text(encoding="utf-8"))
 
 
+def load_season() -> dict:
+    return json.loads((HERE / "chillcast_season.json").read_text(encoding="utf-8"))
+
+
 def load_varieties() -> list[dict]:
     varieties = json.loads((HERE / "chillcast_varieties.json").read_text(encoding="utf-8"))
     for variety in varieties:
@@ -295,7 +337,7 @@ def _attribution(meta: dict) -> str:
 
 
 def _shell(title: str, description: str, canonical: str, body: str, breadcrumb: str,
-           meta: dict, head_extra: str = "") -> str:
+           meta: dict, head_extra: str = "", source: str = POWER_SOURCE) -> str:
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -325,7 +367,7 @@ def _shell(title: str, description: str, canonical: str, body: str, breadcrumb: 
       <section>
         <h2>About this data</h2>
         <p>{escape(DISCLAIMER)}</p>
-        <p>Source: <a href="{POWER}">NASA POWER</a> hourly 2-metre air temperature (MERRA-2). {escape(NON_ENDORSEMENT)}</p>
+        <p>Source: {source} {escape(NON_ENDORSEMENT)}</p>
       </section>
     </div>
   </main>
@@ -338,10 +380,10 @@ def _shell(title: str, description: str, canonical: str, body: str, breadcrumb: 
 '''
 
 
-def _cta(text: str) -> str:
+def _cta(text: str, store: str = STORE) -> str:
     return (
         f'<section><h2>Track this season in ChillCast</h2><p>{escape(text)}</p>'
-        f'<p><a class="promo-button" href="{STORE}">View ChillCast on the App Store</a></p></section>'
+        f'<p><a class="promo-button" href="{escape(store)}">View ChillCast on the App Store</a></p></section>'
     )
 
 
@@ -481,11 +523,17 @@ def render_site_page(site: dict, varieties: list[dict], published: list[dict], m
         if link else ""
     )
 
+    # 今季のページは ZIP で引くので、米国の地点からだけ案内する。
+    season_link = (
+        f'\n      <p><a href="{SEASON_PATH}">See how many chill hours this winter has so far, by ZIP code</a></p>'
+        if site["country"] == "United States" else ""
+    )
+
     body = f'''      <h1>Chill hours in {escape(place)}: the last 10 winters</h1>
       <p>Ten seasons of winter chill for {escape(place)} ({site['lat']:.4f}, {site['lon']:.4f}),
          calculated from NASA POWER hourly temperatures across {escape(span)}. Instead of comparing
          winters yourself or hunting for the nearest weather station, the three standard models for
-         fruit trees and berries are already worked out below.</p>
+         fruit trees and berries are already worked out below.</p>{season_link}
       <section>
         <h2>How the last season compared</h2>
         <p>{escape(_season_story(site))}</p>
@@ -690,6 +738,7 @@ def render_site_index(sites: list[dict], varieties: list[dict], meta: dict) -> s
          NASA POWER hourly temperatures with the 45°F Hours, Utah, and Dynamic models. You can also
          calculate any point yourself below. {len(published)} locations have a full page with the
          season-by-season table and the varieties that suit them.</p>
+      <p><a href="{SEASON_PATH}">In the US? See how many chill hours this winter has so far, by ZIP code</a></p>
 {_calculator(sites, varieties)}
       <section>
         <h2>Chill hours are not USDA hardiness zones</h2>
@@ -711,6 +760,212 @@ def render_site_index(sites: list[dict], varieties: list[dict], meta: dict) -> s
     return _shell(title, description, f"{SITE}{CHILL_ROOT}", body,
                   _crumbs(("/chillcast/en/", "ChillCast"), ("", "Chill hours")),
                   meta, head_extra)
+
+
+def _long_date(iso: str) -> str:
+    date = dt.date.fromisoformat(iso)
+    return f"{date:%B} {date.day}, {date.year}"
+
+
+def _variety_options(varieties: list[dict]) -> str:
+    by_species: dict[str, list[dict]] = {}
+    for variety in varieties:
+        by_species.setdefault(variety["species"], []).append(variety)
+    return "".join(
+        f'<optgroup label="{escape(species)}">' + "".join(
+            f'<option data-hours="{variety["chillHoursRequirement"]}">{escape(variety["name"])} '
+            f'({variety["chillHoursRequirement"]} hours)</option>'
+            for variety in sorted(by_species[species], key=lambda v: v["name"])
+        ) + "</optgroup>"
+        for species in sorted(by_species)
+    )
+
+
+def _difference(value: int) -> str:
+    if value == 0:
+        return "same"
+    return f"{abs(value)} {'fewer' if value < 0 else 'more'}"
+
+
+def _airport_check() -> str:
+    """空港の観測値との照合。文中の数字もすべて AIRPORT_CHECK から出す。"""
+    through = _long_date(AIRPORT_CHECK["through"])
+    rows = list(zip(AIRPORT_CHECK["rows"], AIRPORT_CHECK["differences"]))
+    if any((measured < 0) != (estimated < 0) for _, (measured, estimated) in rows):
+        raise SystemExit("AIRPORT_CHECK の差の向きが揃っていないので、文を直してください")
+    gaps = [abs(measured - estimated) for _, (measured, estimated) in rows]
+    worst = max(rows, key=lambda row: abs(row[0][1] - row[0][3]))[0]
+    now, average = AIRPORT_CHECK["fresno_city"]
+    table = _table(["Airport", "Measured", "Estimated"], [
+        [escape(name),
+         f'{measured}<span class="season-places__rank">{_difference(gap_measured)} than its average of {measured_mean}</span>',
+         f'{estimated}<span class="season-places__rank">{_difference(gap_estimated)} than its average of {estimated_mean}</span>']
+        for (name, measured, measured_mean, estimated, estimated_mean), (gap_measured, gap_estimated) in rows
+    ])
+    return f'''        <p>We checked the estimate once against hourly readings at {len(rows)} airports, from November 1 through
+           {escape(through)}, using each airport's own coordinates. At all {len(rows)}, the estimate and the readings
+           agreed on whether winter {escape(AIRPORT_CHECK["winter"])} was above or below the average of the 10 winters
+           before it. The size of that difference was off by {min(gaps)} to {max(gaps)} hours.</p>
+        <p>The totals themselves were off by as much as {abs(worst[1] - worst[3])} hours, at {escape(worst[0].split(",")[0])}.
+           If your total is close to what your tree needs, check the nearest weather station before you decide.</p>
+        <p>A short distance can change the answer. In the same check, through {escape(through)}, the readings and
+           the estimate at the Fresno airport both showed more chill than average. A point in the city of Fresno
+           falls in the next grid square, and the estimate there was {now} against an average of {average}, almost
+           no difference. Where
+           temperatures change over a few miles, as in valleys and near mountains, trust the nearest station first.</p>
+        <details class="season-numbers">
+          <summary>See the {len(rows)} airports</summary>
+          <div class="season-compact">{table}</div>
+          <p class="chill-note">Chill hours (32 to 45°F) from November 1 through {escape(through)}. Readings:
+             <a href="{AIRPORT_ARCHIVE}">Iowa State University airport weather archive</a>, routine hourly reports,
+             scaled up slightly for hours an airport did not report. This check is not updated.</p>
+        </details>'''
+
+
+def _season_table(season: dict) -> str:
+    """JavaScript が無くても読める、米国の地点の同日比較。数値はすべて JSON から出す。"""
+    sites = season["sites"]
+    past = len(season["past_winters"])
+    through = _long_date(season["through"])
+    fewer = sum(site["difference"] < 0 for site in sites)
+    more = sum(site["difference"] > 0 for site in sites)
+    rows = [
+        [f"{site_link(site)}, {escape(site['region'])}",
+         str(site["hours"]), str(site["average"]),
+         f'{_difference(site["difference"])}<span class="season-places__rank">{site["winters_with_more"]} had more, '
+         f'{site["winters_with_less"]} had less</span>']
+        for site in sorted(sites, key=lambda s: (s["region"], s["name"]))
+    ]
+    return f'''      <section id="places">
+        <h2>Snapshot through {escape(through)}: {len(sites)} US fruit-growing places</h2>
+        <p>Winter {escape(season['winter'])}, counted from November 1 through {escape(through)}, against
+           the same dates in the {past} winters before it. {fewer} places had fewer chill hours than their
+           average and {more} had more.</p>
+        <p>This table was saved on {escape(_long_date(season['generated_on']))} and does not update by itself.
+           For the newest count, <a href="#season-zip">enter a ZIP code above</a>.</p>
+        <div class="season-compact">{_table(["Place", "Chill hours", f"{past}-winter average",
+                 f"Difference, and how the {past} past winters compare"], rows)}</div>
+      </section>'''
+
+
+def render_season_page(season: dict, varieties: list[dict]) -> str:
+    title = "Chill hours this winter by ZIP code: more or less than average?"
+    description = (
+        "Enter a ZIP code to see how many chill hours you have so far this winter, and whether that "
+        "is more or less than the last 10 winters by the same date."
+    )
+    cta = (
+        "Free on iPhone with iOS 17 or later. No ads and no account. It shows three chill models and the "
+        "ten-season average, and tracks up to three varieties. A one-time Pro purchase adds a projected "
+        "total for the end of this season and the fit for every variety."
+    )
+
+    body = f'''      <h1>Chill hours this winter, by ZIP code</h1>
+      <p>See how many chill hours your fruit trees have had since November 1, and whether that is more or
+         less than the last 10 winters by the same date.</p>
+      <div class="season-inputs">
+        <form id="season-zip-form" class="season-zip" novalidate>
+          <label for="season-zip">US ZIP code</label>
+          <div class="season-zip__row">
+            <input id="season-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code"
+                   maxlength="10" placeholder="31030" aria-describedby="season-status">
+            <button type="submit" class="promo-button">Check this winter</button>
+          </div>
+        </form>
+        <button type="button" class="season-plain" id="season-geo">Use my location</button>
+        <details class="season-coords">
+          <summary>Enter coordinates</summary>
+          <form id="season-coords-form" novalidate>
+            <label for="season-lat">Latitude</label>
+            <input id="season-lat" type="number" step="any" min="-90" max="90" placeholder="32.8">
+            <label for="season-lon">Longitude</label>
+            <input id="season-lon" type="number" step="any" min="-180" max="180" placeholder="-86.6">
+            <button type="submit" class="promo-button">Check this point</button>
+          </form>
+        </details>
+        <p class="chill-note">Your ZIP code or location is rounded to 0.1° in your browser. Only the rounded
+           coordinates are sent to NASA POWER.</p>
+        <noscript><p>The ZIP code check needs JavaScript. The <a href="#places">table of {len(season['sites'])}
+           places</a> below works without it.</p></noscript>
+        <p id="season-status" class="chill-status" role="status" aria-live="polite"></p>
+        <div id="season-suggestions" class="season-suggestions"></div>
+      </div>
+      <div id="season-result" class="season-result" hidden>
+        <h2 id="season-answer" class="season-answer" tabindex="-1"></h2>
+        <p id="season-rank" class="season-rank"></p>
+        <p id="season-scope" class="chill-note"></p>
+        <h3 id="season-chart-title"></h3>
+        <div id="season-chart" class="season-chart" role="img" aria-labelledby="season-chart-title"
+             aria-describedby="season-chart-key"></div>
+        <p id="season-chart-key" class="chill-note"></p>
+        <details class="season-numbers">
+          <summary>Read the same numbers in a table</summary>
+          <div id="season-numbers" class="season-compact"></div>
+        </details>
+        <h3>Is it enough for your tree?</h3>
+        <div class="season-need">
+          <div>
+            <label for="season-variety">Variety</label>
+            <select id="season-variety"><option value="">Choose a variety…</option>{_variety_options(varieties)}</select>
+          </div>
+          <div>
+            <label for="season-requirement">Or chill hours needed</label>
+            <input id="season-requirement" type="number" inputmode="numeric" min="1" max="3000" step="1" placeholder="800">
+          </div>
+        </div>
+        <p id="season-need" class="season-need__answer" aria-live="polite"></p>
+        <p class="chill-note">This is a regional estimate, so check a nearby weather station if the number is close.</p>
+        <div class="season-app">
+          <p>ChillCast tracks up to three varieties free on your iPhone, with three chill models and the
+             ten-season average. A one-time Pro purchase adds this season's projected total and the fit for
+             every variety.</p>
+          <p><a class="promo-button" href="{escape(SEASON_STORE)}">View ChillCast on the App Store</a></p>
+        </div>
+        <h3>Two other chill models</h3>
+        <div id="season-models" class="season-compact"></div>
+        <p id="season-version" class="chill-note"></p>
+      </div>
+{_season_table(season)}
+      <section>
+        <h2>How the hours are counted</h2>
+        <p>One chill hour is an hour between 32 and 45°F. This page starts at zero on November 1. Utah units
+           also start on November 1, and Dynamic portions start on September 1.</p>
+        <p>Totals from other sources can look different because they start earlier or count differently.
+           <a href="{TEXAS_CHILL}">Texas A&amp;M</a> starts on October 1 and gives two counts, one for 32 to 45°F
+           and one for everything at or below 45°F. The <a href="{GEORGIA_CHILL}">University of Georgia peach
+           blog</a> counts hours below 45°F from October 1 to February 15.</p>
+      </section>
+      <section>
+        <h2>How close is the estimate?</h2>
+        <p>These are estimates for a region, not readings from your orchard. A frost pocket or a warm slope
+           can differ from them.</p>
+{_airport_check()}
+        <p>One more comparison: for Clanton, Alabama, the same data gives 176 hours from October 1 through
+           December 9, 2026. An Auburn Extension specialist quoted in a
+           <a href="{CLANTON_REPORT}">December 10 article</a> put Chilton County, where Clanton is, at 175.
+           The article does not say when that count started or which method it used.</p>
+        <p>NASA POWER names two datasets in its answer: GEOS-IT for the newest weeks and MERRA-2 for earlier
+           dates. Treat a small gap from the average as about average.</p>
+      </section>
+      <section>
+        <h2>Your USDA zone does not tell you this</h2>
+        <p>A hardiness zone describes how cold the coldest nights get, not how many hours you spend between
+           32 and 45°F.</p>
+        <p><a href="{CHILL_ROOT}">Chill hours by location</a> has full-season averages, and
+           <a href="{VARIETY_ROOT}">varieties</a> lists what each tree needs.</p>
+      </section>
+      {_cta(cta, SEASON_STORE)}'''
+
+    source = (
+        f'<a href="{POWER}">NASA POWER</a> hourly 2-metre air temperature (MERRA-2 and GEOS-IT). ZIP code '
+        f'locations: <a href="{GAZETTEER}">US Census Bureau 2024 Gazetteer</a>.'
+    )
+    head_extra = (f'  <script src="{CALCULATOR_SRC}" defer></script>\n'
+                  f'  <script src="{SEASON_SRC}" defer></script>\n')
+    meta = {"generated_on": season["generated_on"], "power_version": season["power_version"]}
+    return _shell(title, description, f"{SITE}{SEASON_PATH}", body,
+                  _crumbs(("/chillcast/en/", "ChillCast"), (CHILL_ROOT, "Chill hours"), ("", "This winter")),
+                  meta, head_extra, source)
 
 
 def render_country_index(country: str, country_slug: str, sites: list[dict], meta: dict) -> str:
@@ -829,6 +1084,8 @@ def build_pages() -> list[tuple[str, str, str]]:
     pages: list[tuple[str, str, str]] = [
         (CHILL_ROOT, "chillcast/chill-hours/index.html", render_site_index(sites, varieties, meta)),
         (VARIETY_ROOT, "chillcast/varieties/index.html", render_variety_index(varieties, sites, meta)),
+        (SEASON_PATH, "chillcast/chill-hours/this-winter/index.html",
+         render_season_page(load_season(), varieties)),
     ]
 
     by_country: dict[tuple[str, str], list[dict]] = {}

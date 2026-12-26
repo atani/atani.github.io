@@ -63,6 +63,12 @@ PAGES_TO_COPY = {
 # sitemap にも載せない。
 FILES_TO_COPY = {
     "_deploy-now/robots.txt": "robots.txt",
+    # Search Console の所有権確認。消すと確認が外れる。
+    "_deploy-now/google7e8c3a77807ce395.html": "google7e8c3a77807ce395.html",
+    "_deploy-now/chillcast-calculator.js": "assets/chillcast-calculator.js",
+    "_deploy-now/chillcast-this-winter.js": "assets/chillcast-this-winter.js",
+    **{f"_deploy-now/chillcast_zip/{digit}.json": f"assets/chillcast-zip/{digit}.json"
+       for digit in range(10)},
 }
 
 LOCALIZED_PAGES = {
@@ -609,11 +615,6 @@ def build(out: pathlib.Path, quiet: bool) -> None:
         dest = public / out_name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(content + "\n", encoding="utf-8")
-
-    calculator = public / "assets" / "chillcast-calculator.js"
-    calculator.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "_deploy-now/chillcast-calculator.js", calculator)
-    log("asset public/assets/chillcast-calculator.js")
 
     chillcast_pages = build_chillcast_pages()
     for path, out_name, html in chillcast_pages:
