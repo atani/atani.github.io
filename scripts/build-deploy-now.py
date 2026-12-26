@@ -11,11 +11,14 @@ Deploy Now は Next.js の standalone 出力を動かす前提なので、ポー
 GitHub Pages 側にしか存在しないパス (ブログのアーカイブ、アンクラスPortの紹介
 ページ) への絶対パスリンクは、GitHub Pages の URL に書き換える。
 
-lolipop CLI は .gitignore を尊重してファイルを除外するため、出力先はリポジトリの
-外に置く。
+master に入ると `.github/workflows/deploy-now.yml` がこのスクリプトを実行し、出力を
+deploy-now ブランチに積む。Deploy Now は GitHub 連携でそのブランチを公開する。
+ページを大きく減らすときは、ワークフローを allow_page_drop 付きで手動実行する。
+
+手元で出力を確かめるときは次を実行する。リポジトリの .gitignore の影響を受けない
+よう、出力先はリポジトリの外に置く。
 
     python3 scripts/build-deploy-now.py
-    lolipop deploy --dir "$(python3 scripts/build-deploy-now.py --print-dir)"
 """
 
 import argparse
