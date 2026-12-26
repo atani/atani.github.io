@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://atani.github.io/peyo/en/patterns/</loc></url>
   <url><loc>https://atani.github.io/peyo/en/patterns/heart/</loc></url>
   <url><loc>https://atani.github.io/peyo/patterns/heart/</loc></url>
   <url><loc>https://atani.github.io/peyo/en/patterns/starry-night/</loc></url>
@@ -8,4 +9,104 @@
   <url><loc>https://atani.github.io/peyo/patterns/water-lilies/</loc></url>
   <url><loc>https://atani.github.io/peyo/en/patterns/cosmos/</loc></url>
   <url><loc>https://atani.github.io/peyo/patterns/cosmos/</loc></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/diamond-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/diamond-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/chevron-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/chevron-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/cross-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/cross-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/hourglass-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/hourglass-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/ripple-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/ripple-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/twin-peaks-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/twin-peaks-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/petals-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/petals-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/lattice-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/lattice-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/eye-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/eye-arches/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-rail/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-rail/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-dotted/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-dotted/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-check/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-check/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-dash/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-dash/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-double/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-double/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-picot/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-picot/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-blocks/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-blocks/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-ladder/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-ladder/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-ribbon/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-ribbon/chart.svg</image:loc></image:image></url>
+  <url><loc>https://atani.github.io/peyo/en/patterns/steps-arches/</loc><image:image><image:loc>https://atani.github.io/peyo/en/patterns/steps-arches/chart.svg</image:loc></image:image></url>
 </urlset>

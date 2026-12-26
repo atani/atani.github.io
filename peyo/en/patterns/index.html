@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="/peyo/en/patterns/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 free peyote bracelet patterns with bead counts | Peyo</title>
+<meta name="description" content="Explore 100 geometric peyote stitch bracelet repeats. Choose a motif and border, check seed bead counts and save a free PNG for tracing.">
+<link rel="canonical" href="https://atani.github.io/peyo/en/patterns/">
+<style>
+body{margin:auto;max-width:1060px;padding:24px;background:#faf7ef;color:#183638;font:17px/1.5 system-ui}
+a{color:#11605d;text-underline-offset:4px}
+nav,.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+nav{justify-content:space-between;border-bottom:1px solid #cecfc3;padding-bottom:18px}
+h1,h2{font:normal clamp(32px,5vw,58px)/1.08 Georgia;margin:32px 0 12px}
+h2{font-size:30px}
+p{max-width:68ch}
+button,select,.action{font:inherit;padding:11px;border:1px solid #185350;border-radius:8px;background:white;color:#164440}
+.action{display:inline-block;background:#164440;color:white;text-decoration:none}
+canvas{display:block;width:100%;height:auto}
+#chart{max-width:620px;margin:20px auto}
+#library{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr));gap:16px}
+#library a{padding:10px;background:white;border-radius:8px;text-decoration:none;font-size:15px}
+#library a[aria-current]{outline:3px solid #185350}
+#library canvas{margin-bottom:8px}
+#counts{display:flex;gap:18px;flex-wrap:wrap;padding:0;list-style:none}
+#counts li{border-left:12px solid;padding-left:8px}
+@media print{nav,.controls,#library,#browse,footer,.intro{display:none}}
+</style>
+</head>
+<body>
+<nav><a href="https://atani.lolipop-now.app/peyo/en/"><b>Peyo</b></a><a href="/peyo/en/patterns/#browse">Browse 100 charts ↓</a></nav>
+<h1>Free peyote bracelet patterns</h1>
+<p class="intro">Choose from 100 geometric repeats. Each chart is 16 columns wide and 12 beads deep. Repeat it left to right to extend your band. Check the fit with your own beads and clasp.</p>
+<noscript>Enable JavaScript to preview the bracelet charts or open the printable patterns below.</noscript>
+<main>
+<section id="design" tabindex="-1">
+<h2 id="name" aria-live="polite"></h2>
+<div class="controls"><label>Colors <select id="palette"><option>Lagoon</option><option>Berry</option><option>Indigo</option></select></label>
+<label>Repeats <select id="repeat"></select></label></div>
+<canvas id="chart" width="960" height="600" role="img"></canvas>
+<ul id="counts" aria-live="polite"></ul>
+<div class="controls"><a class="action" id="save" download>Save one repeat (PNG)</a>
+<a href="https://apps.apple.com/us/app/id6791587493?pt=129044417&amp;ct=bracelet-library-en&amp;mt=8">Get Peyo for iPhone or iPad ↗</a></div>
+<p class="controls"><button id="copy">Copy design link</button><button id="share" hidden>Share image</button><a id="pin" target="_blank" rel="noopener noreferrer">Save to Pinterest ↗</a></p>
+<p role="status" id="notice"></p>
+<p>To adapt this pattern in Peyo, save the PNG to Photos, select it as a reference image and trace the beads you want to keep. Try tracing on your first design for free.</p>
+<details><summary>Read the chart as letters</summary><p>Each line is a column, read top to bottom. Every second column starts half a bead lower.</p><pre id="letters"></pre></details>
+</section>
+<h2 id="browse">Browse all 100 repeats</h2>
+<div id="library"><a href="diamond-rail/">Diamond · Rail</a>
+<a href="diamond-dotted/">Diamond · Dotted</a>
+<a href="diamond-check/">Diamond · Check</a>
+<a href="diamond-dash/">Diamond · Dash</a>
+<a href="diamond-double/">Diamond · Double</a>
+<a href="diamond-picot/">Diamond · Picot</a>
+<a href="diamond-blocks/">Diamond · Blocks</a>
+<a href="diamond-ladder/">Diamond · Ladder</a>
+<a href="diamond-ribbon/">Diamond · Ribbon</a>
+<a href="diamond-arches/">Diamond · Arches</a>
+<a href="chevron-rail/">Chevron · Rail</a>
+<a href="chevron-dotted/">Chevron · Dotted</a>
+<a href="chevron-check/">Chevron · Check</a>
+<a href="chevron-dash/">Chevron · Dash</a>
+<a href="chevron-double/">Chevron · Double</a>
+<a href="chevron-picot/">Chevron · Picot</a>
+<a href="chevron-blocks/">Chevron · Blocks</a>
+<a href="chevron-ladder/">Chevron · Ladder</a>
+<a href="chevron-ribbon/">Chevron · Ribbon</a>
+<a href="chevron-arches/">Chevron · Arches</a>
+<a href="cross-rail/">Cross · Rail</a>
+<a href="cross-dotted/">Cross · Dotted</a>
+<a href="cross-check/">Cross · Check</a>
+<a href="cross-dash/">Cross · Dash</a>
+<a href="cross-double/">Cross · Double</a>
+<a href="cross-picot/">Cross · Picot</a>
+<a href="cross-blocks/">Cross · Blocks</a>
+<a href="cross-ladder/">Cross · Ladder</a>
+<a href="cross-ribbon/">Cross · Ribbon</a>
+<a href="cross-arches/">Cross · Arches</a>
+<a href="hourglass-rail/">Hourglass · Rail</a>
+<a href="hourglass-dotted/">Hourglass · Dotted</a>
+<a href="hourglass-check/">Hourglass · Check</a>
+<a href="hourglass-dash/">Hourglass · Dash</a>
+<a href="hourglass-double/">Hourglass · Double</a>
+<a href="hourglass-picot/">Hourglass · Picot</a>
+<a href="hourglass-blocks/">Hourglass · Blocks</a>
+<a href="hourglass-ladder/">Hourglass · Ladder</a>
+<a href="hourglass-ribbon/">Hourglass · Ribbon</a>
+<a href="hourglass-arches/">Hourglass · Arches</a>
+<a href="ripple-rail/">Ripple · Rail</a>
+<a href="ripple-dotted/">Ripple · Dotted</a>
+<a href="ripple-check/">Ripple · Check</a>
+<a href="ripple-dash/">Ripple · Dash</a>
+<a href="ripple-double/">Ripple · Double</a>
+<a href="ripple-picot/">Ripple · Picot</a>
+<a href="ripple-blocks/">Ripple · Blocks</a>
+<a href="ripple-ladder/">Ripple · Ladder</a>
+<a href="ripple-ribbon/">Ripple · Ribbon</a>
+<a href="ripple-arches/">Ripple · Arches</a>
+<a href="twin-peaks-rail/">Twin peaks · Rail</a>
+<a href="twin-peaks-dotted/">Twin peaks · Dotted</a>
+<a href="twin-peaks-check/">Twin peaks · Check</a>
+<a href="twin-peaks-dash/">Twin peaks · Dash</a>
+<a href="twin-peaks-double/">Twin peaks · Double</a>
+<a href="twin-peaks-picot/">Twin peaks · Picot</a>
+<a href="twin-peaks-blocks/">Twin peaks · Blocks</a>
+<a href="twin-peaks-ladder/">Twin peaks · Ladder</a>
+<a href="twin-peaks-ribbon/">Twin peaks · Ribbon</a>
+<a href="twin-peaks-arches/">Twin peaks · Arches</a>
+<a href="petals-rail/">Petals · Rail</a>
+<a href="petals-dotted/">Petals · Dotted</a>
+<a href="petals-check/">Petals · Check</a>
+<a href="petals-dash/">Petals · Dash</a>
+<a href="petals-double/">Petals · Double</a>
+<a href="petals-picot/">Petals · Picot</a>
+<a href="petals-blocks/">Petals · Blocks</a>
+<a href="petals-ladder/">Petals · Ladder</a>
+<a href="petals-ribbon/">Petals · Ribbon</a>
+<a href="petals-arches/">Petals · Arches</a>
+<a href="lattice-rail/">Lattice · Rail</a>
+<a href="lattice-dotted/">Lattice · Dotted</a>
+<a href="lattice-check/">Lattice · Check</a>
+<a href="lattice-dash/">Lattice · Dash</a>
+<a href="lattice-double/">Lattice · Double</a>
+<a href="lattice-picot/">Lattice · Picot</a>
+<a href="lattice-blocks/">Lattice · Blocks</a>
+<a href="lattice-ladder/">Lattice · Ladder</a>
+<a href="lattice-ribbon/">Lattice · Ribbon</a>
+<a href="lattice-arches/">Lattice · Arches</a>
+<a href="eye-rail/">Eye · Rail</a>
+<a href="eye-dotted/">Eye · Dotted</a>
+<a href="eye-check/">Eye · Check</a>
+<a href="eye-dash/">Eye · Dash</a>
+<a href="eye-double/">Eye · Double</a>
+<a href="eye-picot/">Eye · Picot</a>
+<a href="eye-blocks/">Eye · Blocks</a>
+<a href="eye-ladder/">Eye · Ladder</a>
+<a href="eye-ribbon/">Eye · Ribbon</a>
+<a href="eye-arches/">Eye · Arches</a>
+<a href="steps-rail/">Steps · Rail</a>
+<a href="steps-dotted/">Steps · Dotted</a>
+<a href="steps-check/">Steps · Check</a>
+<a href="steps-dash/">Steps · Dash</a>
+<a href="steps-double/">Steps · Double</a>
+<a href="steps-picot/">Steps · Picot</a>
+<a href="steps-blocks/">Steps · Blocks</a>
+<a href="steps-ladder/">Steps · Ladder</a>
+<a href="steps-ribbon/">Steps · Ribbon</a>
+<a href="steps-arches/">Steps · Arches</a></div>
+</main>
+<footer><h2>More free bead charts</h2>
+<nav><a href="heart/">Heart</a><a href="cosmos/">Cosmos</a><a href="starry-night/">Starry Night</a><a href="water-lilies/">Water Lilies</a></nav></footer>
+<script src="charts.js"></script>
+</body></html>
