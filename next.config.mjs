@@ -10,6 +10,7 @@ const config = {
         { source: '/sports-photo/', destination: '/sports-photo/index.html' },
         { source: '/sports-photo/guides/winter-gym-dusk/', destination: '/sports-photo/guides/winter-gym-dusk/index.html' },
         { source: '/sports-photo/guides/cloudy-sports-day/', destination: '/sports-photo/guides/cloudy-sports-day/index.html' },
+        { source: '/sports-photo/guides/youth-soccer-settings/', destination: '/sports-photo/guides/youth-soccer-settings/index.html' },
         { source: '/chillcast/privacy/', destination: '/chillcast/privacy/index.html' },
         { source: '/match-notebook/privacy/', destination: '/match-notebook/privacy/index.html' },
         { source: '/match-notebook/en/privacy/', destination: '/match-notebook/en/privacy/index.html' },
