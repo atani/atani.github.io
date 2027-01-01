@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chill hours this winter by ZIP code: more or less than average?</title>
+  <meta name="description" content="Enter a ZIP code to see how many chill hours you have so far this winter, and whether that is more or less than the last 10 winters by the same date.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Chill hours this winter by ZIP code: more or less than average?">
+  <meta property="og:description" content="Enter a ZIP code to see how many chill hours you have so far this winter, and whether that is more or less than the last 10 winters by the same date.">
+  <meta property="og:url" content="https://atani.lolipop-now.app/chillcast/chill-hours/this-winter/">
+  <meta property="og:image" content="https://atani.lolipop-now.app/assets/chillcast-icon.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="alternate" hreflang="en" href="https://atani.lolipop-now.app/chillcast/chill-hours/this-winter/">
+  <link rel="icon" href="/assets/chillcast-icon.png">
+  <link rel="stylesheet" href="/css/apps.css">
+  <script src="/assets/chillcast-calculator.js" defer></script>
+  <script src="/assets/chillcast-this-winter.js" defer></script>
+  <link rel="canonical" href="https://atani.lolipop-now.app/chillcast/chill-hours/this-winter/">
+</head>
+<body class="promo-page promo-sky">
+  <header class="promo-header">
+    <a class="promo-brand" href="/chillcast/en/">ATANI / <strong>ChillCast</strong></a>
+    <nav class="promo-languages" aria-label="Sections"><a href="/chillcast/chill-hours/">Locations</a><a href="/chillcast/varieties/">Varieties</a></nav>
+  </header>
+  <main class="privacy-main">
+    <div class="privacy-card">
+      <nav class="chill-crumbs" aria-label="Breadcrumb"><a href="/chillcast/en/">ChillCast</a> / <a href="/chillcast/chill-hours/">Chill hours</a> / <span>This winter</span></nav>
+      <h1>Chill hours this winter, by ZIP code</h1>
+      <p>See how many chill hours your fruit trees have had since November 1, and whether that is more or
+         less than the last 10 winters by the same date.</p>
+      <div class="season-inputs">
+        <form id="season-zip-form" class="season-zip" novalidate>
+          <label for="season-zip">US ZIP code</label>
+          <div class="season-zip__row">
+            <input id="season-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code"
+                   maxlength="10" placeholder="31030" aria-describedby="season-status">
+            <button type="submit" class="promo-button">Check this winter</button>
+          </div>
+        </form>
+        <button type="button" class="season-plain" id="season-geo">Use my location</button>
+        <details class="season-coords">
+          <summary>Enter coordinates</summary>
+          <form id="season-coords-form" novalidate>
+            <label for="season-lat">Latitude</label>
+            <input id="season-lat" type="number" step="any" min="-90" max="90" placeholder="32.8">
+            <label for="season-lon">Longitude</label>
+            <input id="season-lon" type="number" step="any" min="-180" max="180" placeholder="-86.6">
+            <button type="submit" class="promo-button">Check this point</button>
+          </form>
+        </details>
+        <p class="chill-note">Your ZIP code or location is rounded to 0.1° in your browser. Only the rounded
+           coordinates are sent to NASA POWER.</p>
+        <noscript><p>The ZIP code check needs JavaScript. The <a href="#places">table of 55
+           places</a> below works without it.</p></noscript>
+        <p id="season-status" class="chill-status" role="status" aria-live="polite"></p>
+        <div id="season-suggestions" class="season-suggestions"></div>
+      </div>
+      <div id="season-result" class="season-result" hidden>
+        <h2 id="season-answer" class="season-answer" tabindex="-1"></h2>
+        <p id="season-rank" class="season-rank"></p>
+        <p id="season-scope" class="chill-note"></p>
+        <h3 id="season-chart-title"></h3>
+        <div id="season-chart" class="season-chart" role="img" aria-labelledby="season-chart-title"
+             aria-describedby="season-chart-key"></div>
+        <p id="season-chart-key" class="chill-note"></p>
+        <details class="season-numbers">
+          <summary>Read the same numbers in a table</summary>
+          <div id="season-numbers" class="season-compact"></div>
+        </details>
+        <h3>Is it enough for your tree?</h3>
+        <div class="season-need">
+          <div>
+            <label for="season-variety">Variety</label>
+            <select id="season-variety"><option value="">Choose a variety…</option><optgroup label="Apple"><option data-hours="200">Anna (200 hours)</option><option data-hours="300">Beverly Hills (300 hours)</option><option data-hours="700">Braeburn (700 hours)</option><option data-hours="800">Cortland (800 hours)</option><option data-hours="800">Cox Orange Pippin (800 hours)</option><option data-hours="100">Dorsett Golden (100 hours)</option><option data-hours="100">Einshemer (100 hours)</option><option data-hours="400">Fuji (400 hours)</option><option data-hours="500">Gala (500 hours)</option><option data-hours="700">Golden Delicious (700 hours)</option><option data-hours="400">Gordon (400 hours)</option><option data-hours="400">Granny Smith (400 hours)</option><option data-hours="700">Gravenstein (700 hours)</option><option data-hours="800">Honeycrisp (800 hours)</option><option data-hours="750">Jonagold (750 hours)</option><option data-hours="750">Jonathan (750 hours)</option><option data-hours="800">Liberty (800 hours)</option><option data-hours="900">McIntosh (900 hours)</option><option data-hours="300">Pettingill (300 hours)</option><option data-hours="550">Pink Lady (550 hours)</option><option data-hours="1000">Rome Beauty (1000 hours)</option><option data-hours="800">Winesap (800 hours)</option></optgroup><optgroup label="Apricot"><option data-hours="400">Blenheim (400 hours)</option><option data-hours="300">Gold Kist (300 hours)</option><option data-hours="800">Goldcot (800 hours)</option><option data-hours="700">Harcot (700 hours)</option><option data-hours="400">Katy (400 hours)</option><option data-hours="600">Moorpark (600 hours)</option><option data-hours="600">Tilton (600 hours)</option></optgroup><optgroup label="Blueberry"><option data-hours="475">Alapaha (475 hours)</option><option data-hours="800">Bluecrop (800 hours)</option><option data-hours="400">Brightwell (400 hours)</option><option data-hours="450">Climax (450 hours)</option><option data-hours="250">Emerald (250 hours)</option><option data-hours="200">Jewel (200 hours)</option><option data-hours="800">Northern Highbush (800 hours)</option><option data-hours="600">Powderblue (600 hours)</option><option data-hours="250">Southern Highbush (250 hours)</option><option data-hours="400">Suziblue (400 hours)</option><option data-hours="650">Tifblue (650 hours)</option><option data-hours="450">Vernon (450 hours)</option></optgroup><optgroup label="Cherry"><option data-hours="700">Bing (700 hours)</option><option data-hours="700">Black Tartarian (700 hours)</option><option data-hours="800">Lambert (800 hours)</option><option data-hours="400">Lapins (400 hours)</option><option data-hours="250">Minnie Royal (250 hours)</option><option data-hours="700">Montmorency (700 hours)</option><option data-hours="700">Rainier (700 hours)</option><option data-hours="700">Royal Ann (700 hours)</option><option data-hours="400">Stella (400 hours)</option><option data-hours="700">Van (700 hours)</option></optgroup><optgroup label="Fig"><option data-hours="100">Black Mission (100 hours)</option><option data-hours="100">Brown Turkey (100 hours)</option><option data-hours="100">Celestial (100 hours)</option><option data-hours="100">Chicago Hardy (100 hours)</option><option data-hours="100">Desert King (100 hours)</option><option data-hours="100">Kadota (100 hours)</option></optgroup><optgroup label="Grape"><option data-hours="100">Black Monukka (100 hours)</option><option data-hours="100">Canadice (100 hours)</option><option data-hours="100">Concord (100 hours)</option><option data-hours="100">Crimson Seedless (100 hours)</option><option data-hours="100">Flame Seedless (100 hours)</option><option data-hours="100">Niagara (100 hours)</option><option data-hours="100">Thompson Seedless (100 hours)</option></optgroup><optgroup label="Nectarine"><option data-hours="300">Arctic Star (300 hours)</option><option data-hours="250">Desert Dawn (250 hours)</option><option data-hours="300">Double Delight (300 hours)</option><option data-hours="500">Fantasia (500 hours)</option><option data-hours="650">Flavortop (650 hours)</option><option data-hours="400">Goldmine (400 hours)</option><option data-hours="700">Independence (700 hours)</option><option data-hours="250">Panamint (250 hours)</option></optgroup><optgroup label="Peach"><option data-hours="250">Babcock (250 hours)</option><option data-hours="825">Belle of Georgia (825 hours)</option><option data-hours="800">Contender (800 hours)</option><option data-hours="850">Cresthaven (850 hours)</option><option data-hours="250">Desert Gold (250 hours)</option><option data-hours="275">Earligrande (275 hours)</option><option data-hours="800">Elberta (800 hours)</option><option data-hours="200">Eva&#x27;s Pride (200 hours)</option><option data-hours="150">Florida Prince (150 hours)</option><option data-hours="800">Golden Jubilee (800 hours)</option><option data-hours="750">Harvester (750 hours)</option><option data-hours="800">J.H. Hale (800 hours)</option><option data-hours="750">Loring (750 hours)</option><option data-hours="200">May Pride (200 hours)</option><option data-hours="250">Mid-Pride (250 hours)</option><option data-hours="750">O&#x27;Henry (750 hours)</option><option data-hours="275">Red Baron (275 hours)</option><option data-hours="800">Redhaven (800 hours)</option><option data-hours="1000">Reliance (1000 hours)</option><option data-hours="300">Santa Barbara (300 hours)</option><option data-hours="650">Suncrest (650 hours)</option><option data-hours="150">TropicBeauty (150 hours)</option></optgroup><optgroup label="Pear"><option data-hours="600">Bartlett (600 hours)</option><option data-hours="550">Bosc (550 hours)</option><option data-hours="600">Comice (600 hours)</option><option data-hours="800">D&#x27;Anjou (800 hours)</option><option data-hours="150">Hood (150 hours)</option><option data-hours="450">Hosui (Asian) (450 hours)</option><option data-hours="350">Kieffer (350 hours)</option><option data-hours="450">Moonglow (450 hours)</option><option data-hours="350">Orient (350 hours)</option><option data-hours="200">Pineapple (200 hours)</option></optgroup><optgroup label="Persimmon"><option data-hours="200">Tamopan (200 hours)</option></optgroup><optgroup label="Plum"><option data-hours="250">Beauty (250 hours)</option><option data-hours="400">Burbank (400 hours)</option><option data-hours="300">Burgundy (300 hours)</option><option data-hours="500">Elephant Heart (500 hours)</option><option data-hours="400">Friar (400 hours)</option><option data-hours="250">Mariposa (250 hours)</option><option data-hours="250">Methley (250 hours)</option><option data-hours="800">Ozark Premier (800 hours)</option><option data-hours="500">Redheart (500 hours)</option><option data-hours="300">Santa Rosa (300 hours)</option></optgroup><optgroup label="Pomegranate"><option data-hours="150">Ambrosia (150 hours)</option><option data-hours="200">Desertnyi (200 hours)</option><option data-hours="150">Eversweet (150 hours)</option><option data-hours="175">Sharp Velvet (175 hours)</option><option data-hours="150">Wonderful (150 hours)</option></optgroup><optgroup label="Quince"><option data-hours="300">Aromatnaya (300 hours)</option><option data-hours="300">Orange (300 hours)</option><option data-hours="300">Pineapple (300 hours)</option><option data-hours="300">Smyrna (300 hours)</option></optgroup></select>
+          </div>
+          <div>
+            <label for="season-requirement">Or chill hours needed</label>
+            <input id="season-requirement" type="number" inputmode="numeric" min="1" max="3000" step="1" placeholder="800">
+          </div>
+        </div>
+        <p id="season-need" class="season-need__answer" aria-live="polite"></p>
+        <p class="chill-note">This is a regional estimate, so check a nearby weather station if the number is close.</p>
+        <div class="season-app">
+          <p>ChillCast tracks up to three varieties free on your iPhone, with three chill models and the
+             ten-season average. A one-time Pro purchase adds this season's projected total and the fit for
+             every variety.</p>
+          <p><a class="promo-button" href="https://apps.apple.com/app/apple-store/id6785241430?pt=129044417&amp;ct=season-check-2612&amp;mt=8">View ChillCast on the App Store</a></p>
+        </div>
+        <h3>Two other chill models</h3>
+        <div id="season-models" class="season-compact"></div>
+        <p id="season-version" class="chill-note"></p>
+      </div>
+      <section id="places">
+        <h2>Snapshot through December 22, 2026: 55 US fruit-growing places</h2>
+        <p>Winter 2026–27, counted from November 1 through December 22, 2026, against
+           the same dates in the 10 winters before it. 28 places had fewer chill hours than their
+           average and 27 had more.</p>
+        <p>This table was saved on December 26, 2026 and does not update by itself.
+           For the newest count, <a href="#season-zip">enter a ZIP code above</a>.</p>
+        <div class="season-compact"><div class="chill-scroll"><table class="chill-table"><thead><tr><th>Place</th><th>Chill hours</th><th>10-winter average</th><th>Difference, and how the 10 past winters compare</th></tr></thead><tbody><tr><td>Willcox, Arizona</td><td>394</td><td>376</td><td>18 more<span class="season-places__rank">5 had more, 5 had less</span></td></tr><tr><td>Bakersfield, California</td><td>327</td><td>329</td><td>2 fewer<span class="season-places__rank">5 had more, 5 had less</span></td></tr><tr><td>Chico, California</td><td>290</td><td>280</td><td>10 more<span class="season-places__rank">3 had more, 7 had less</span></td></tr><tr><td>Davis, California</td><td>299</td><td>329</td><td>30 fewer<span class="season-places__rank">7 had more, 3 had less</span></td></tr><tr><td>Fallbrook, California</td><td>0</td><td>6</td><td>6 fewer<span class="season-places__rank">5 had more, 0 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/fresno/">Fresno</a>, California</td><td>241</td><td>243</td><td>2 fewer<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td>Hollister, California</td><td>270</td><td>292</td><td>22 fewer<span class="season-places__rank">5 had more, 5 had less</span></td></tr><tr><td>Los Angeles, California</td><td>36</td><td>41</td><td>5 fewer<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/modesto/">Modesto</a>, California</td><td>313</td><td>312</td><td>1 more<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td>Napa, California</td><td>259</td><td>366</td><td>107 fewer<span class="season-places__rank">9 had more, 1 had less</span></td></tr><tr><td>Paso Robles, California</td><td>147</td><td>170</td><td>23 fewer<span class="season-places__rank">5 had more, 5 had less</span></td></tr><tr><td>Riverside, California</td><td>162</td><td>145</td><td>17 more<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td>Sacramento, California</td><td>295</td><td>229</td><td>66 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td>San Diego, California</td><td>0</td><td>19</td><td>19 fewer<span class="season-places__rank">8 had more, 0 had less</span></td></tr><tr><td>Stockton, California</td><td>312</td><td>256</td><td>56 more<span class="season-places__rank">3 had more, 7 had less</span></td></tr><tr><td>Visalia, California</td><td>211</td><td>154</td><td>57 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/watsonville/">Watsonville</a>, California</td><td>94</td><td>183</td><td>89 fewer<span class="season-places__rank">9 had more, 1 had less</span></td></tr><tr><td>Palisade, Colorado</td><td>514</td><td>427</td><td>87 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td>Gainesville, Florida</td><td>56</td><td>82</td><td>26 fewer<span class="season-places__rank">8 had more, 2 had less</span></td></tr><tr><td>Atlanta, Georgia</td><td>323</td><td>389</td><td>66 fewer<span class="season-places__rank">7 had more, 3 had less</span></td></tr><tr><td>Cornelia, Georgia</td><td>395</td><td>459</td><td>64 fewer<span class="season-places__rank">7 had more, 3 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/fort-valley/">Fort Valley</a>, Georgia</td><td>218</td><td>292</td><td>74 fewer<span class="season-places__rank">9 had more, 1 had less</span></td></tr><tr><td>Boise, Idaho</td><td>680</td><td>568</td><td>112 more<span class="season-places__rank">1 had more, 9 had less</span></td></tr><tr><td>Caldwell, Idaho</td><td>664</td><td>577</td><td>87 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td>Benton Harbor, Michigan</td><td>640</td><td>644</td><td>4 fewer<span class="season-places__rank">6 had more, 4 had less</span></td></tr><tr><td>Grand Rapids, Michigan</td><td>580</td><td>521</td><td>59 more<span class="season-places__rank">3 had more, 7 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/traverse-city/">Traverse City</a>, Michigan</td><td>788</td><td>697</td><td>91 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td>Hammonton, New Jersey</td><td>461</td><td>548</td><td>87 fewer<span class="season-places__rank">10 had more, 0 had less</span></td></tr><tr><td>Las Cruces, New Mexico</td><td>429</td><td>402</td><td>27 more<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/geneva/">Geneva</a>, New York</td><td>661</td><td>580</td><td>81 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td>Rochester, New York</td><td>681</td><td>570</td><td>111 more<span class="season-places__rank">1 had more, 9 had less</span></td></tr><tr><td>Hendersonville, North Carolina</td><td>516</td><td>514</td><td>2 more<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/hood-river/">Hood River</a>, Oregon</td><td>804</td><td>712</td><td>92 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td>Medford, Oregon</td><td>644</td><td>692</td><td>48 fewer<span class="season-places__rank">7 had more, 3 had less</span></td></tr><tr><td>Portland, Oregon</td><td>709</td><td>731</td><td>22 fewer<span class="season-places__rank">7 had more, 3 had less</span></td></tr><tr><td>Salem, Oregon</td><td>571</td><td>669</td><td>98 fewer<span class="season-places__rank">7 had more, 3 had less</span></td></tr><tr><td>The Dalles, Oregon</td><td>804</td><td>712</td><td>92 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/biglerville/">Biglerville</a>, Pennsylvania</td><td>564</td><td>542</td><td>22 more<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td>Erie, Pennsylvania</td><td>691</td><td>667</td><td>24 more<span class="season-places__rank">4 had more, 6 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/edgefield/">Edgefield</a>, South Carolina</td><td>286</td><td>375</td><td>89 fewer<span class="season-places__rank">10 had more, 0 had less</span></td></tr><tr><td>Spartanburg, South Carolina</td><td>377</td><td>450</td><td>73 fewer<span class="season-places__rank">9 had more, 1 had less</span></td></tr><tr><td>Dallas, Texas</td><td>263</td><td>314</td><td>51 fewer<span class="season-places__rank">7 had more, 3 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/fredericksburg/">Fredericksburg</a>, Texas</td><td>225</td><td>241</td><td>16 fewer<span class="season-places__rank">5 had more, 5 had less</span></td></tr><tr><td>Lubbock, Texas</td><td>371</td><td>428</td><td>57 fewer<span class="season-places__rank">8 had more, 2 had less</span></td></tr><tr><td>Salt Lake City, Utah</td><td>620</td><td>487</td><td>133 more<span class="season-places__rank">2 had more, 8 had less</span></td></tr><tr><td>Charlottesville, Virginia</td><td>465</td><td>536</td><td>71 fewer<span class="season-places__rank">9 had more, 1 had less</span></td></tr><tr><td>Winchester, Virginia</td><td>505</td><td>551</td><td>46 fewer<span class="season-places__rank">6 had more, 4 had less</span></td></tr><tr><td>Chelan, Washington</td><td>503</td><td>371</td><td>132 more<span class="season-places__rank">1 had more, 9 had less</span></td></tr><tr><td>Mount Vernon, Washington</td><td>714</td><td>851</td><td>137 fewer<span class="season-places__rank">9 had more, 1 had less</span></td></tr><tr><td>Prosser, Washington</td><td>813</td><td>650</td><td>163 more<span class="season-places__rank">0 had more, 10 had less</span></td></tr><tr><td>Seattle, Washington</td><td>662</td><td>783</td><td>121 fewer<span class="season-places__rank">9 had more, 1 had less</span></td></tr><tr><td>Spokane, Washington</td><td>802</td><td>575</td><td>227 more<span class="season-places__rank">0 had more, 10 had less</span></td></tr><tr><td>Walla Walla, Washington</td><td>801</td><td>642</td><td>159 more<span class="season-places__rank">0 had more, 10 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/wenatchee/">Wenatchee</a>, Washington</td><td>773</td><td>511</td><td>262 more<span class="season-places__rank">0 had more, 10 had less</span></td></tr><tr><td><a href="/chillcast/chill-hours/united-states/yakima/">Yakima</a>, Washington</td><td>780</td><td>606</td><td>174 more<span class="season-places__rank">1 had more, 9 had less</span></td></tr></tbody></table></div></div>
+      </section>
+      <section>
+        <h2>How the hours are counted</h2>
+        <p>One chill hour is an hour between 32 and 45°F. This page starts at zero on November 1. Utah units
+           also start on November 1, and Dynamic portions start on September 1.</p>
+        <p>Totals from other sources can look different because they start earlier or count differently.
+           <a href="https://etweather.tamu.edu/chill">Texas A&amp;M</a> starts on October 1 and gives two counts, one for 32 to 45°F
+           and one for everything at or below 45°F. The <a href="https://site.extension.uga.edu/peaches/tag/chill-hours/">University of Georgia peach
+           blog</a> counts hours below 45°F from October 1 to February 15.</p>
+      </section>
+      <section>
+        <h2>How close is the estimate?</h2>
+        <p>These are estimates for a region, not readings from your orchard. A frost pocket or a warm slope
+           can differ from them.</p>
+        <p>We checked the estimate once against hourly readings at 6 airports, from November 1 through
+           December 22, 2026, using each airport's own coordinates. At all 6, the estimate and the readings
+           agreed on whether winter 2026–27 was above or below the average of the 10 winters
+           before it. The size of that difference was off by 7 to 61 hours.</p>
+        <p>The totals themselves were off by as much as 163 hours, at Fresno.
+           If your total is close to what your tree needs, check the nearest weather station before you decide.</p>
+        <p>A short distance can change the answer. In the same check, through December 22, 2026, the readings and
+           the estimate at the Fresno airport both showed more chill than average. A point in the city of Fresno
+           falls in the next grid square, and the estimate there was 241 against an average of 243, almost
+           no difference. Where
+           temperatures change over a few miles, as in valleys and near mountains, trust the nearest station first.</p>
+        <details class="season-numbers">
+          <summary>See the 6 airports</summary>
+          <div class="season-compact"><div class="chill-scroll"><table class="chill-table"><thead><tr><th>Airport</th><th>Measured</th><th>Estimated</th></tr></thead><tbody><tr><td>Yakima, WA (YKM)</td><td>770<span class="season-places__rank">143 more than its average of 626</span></td><td>780<span class="season-places__rank">174 more than its average of 606</span></td></tr><tr><td>Seattle, WA (SEA)</td><td>500<span class="season-places__rank">137 fewer than its average of 637</span></td><td>662<span class="season-places__rank">121 fewer than its average of 783</span></td></tr><tr><td>Fresno, CA (FAT)</td><td>385<span class="season-places__rank">112 more than its average of 273</span></td><td>222<span class="season-places__rank">51 more than its average of 171</span></td></tr><tr><td>Macon, GA (MCN)</td><td>235<span class="season-places__rank">67 fewer than its average of 302</span></td><td>218<span class="season-places__rank">74 fewer than its average of 292</span></td></tr><tr><td>Dallas, TX (DAL)</td><td>167<span class="season-places__rank">72 fewer than its average of 239</span></td><td>263<span class="season-places__rank">51 fewer than its average of 314</span></td></tr><tr><td>Rochester, NY (ROC)</td><td>700<span class="season-places__rank">59 more than its average of 641</span></td><td>681<span class="season-places__rank">111 more than its average of 570</span></td></tr></tbody></table></div></div>
+          <p class="chill-note">Chill hours (32 to 45°F) from November 1 through December 22, 2026. Readings:
+             <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa State University airport weather archive</a>, routine hourly reports,
+             scaled up slightly for hours an airport did not report. This check is not updated.</p>
+        </details>
+        <p>One more comparison: for Clanton, Alabama, the same data gives 176 hours from October 1 through
+           December 9, 2026. An Auburn Extension specialist quoted in a
+           <a href="https://specialtycropgrower.com/alabama-chill-hours-peaches-vinson/">December 10 article</a> put Chilton County, where Clanton is, at 175.
+           The article does not say when that count started or which method it used.</p>
+        <p>NASA POWER names two datasets in its answer: GEOS-IT for the newest weeks and MERRA-2 for earlier
+           dates. Treat a small gap from the average as about average.</p>
+      </section>
+      <section>
+        <h2>Your USDA zone does not tell you this</h2>
+        <p>A hardiness zone describes how cold the coldest nights get, not how many hours you spend between
+           32 and 45°F.</p>
+        <p><a href="/chillcast/chill-hours/">Chill hours by location</a> has full-season averages, and
+           <a href="/chillcast/varieties/">varieties</a> lists what each tree needs.</p>
+      </section>
+      <section><h2>Track this season in ChillCast</h2><p>Free on iPhone with iOS 17 or later. No ads and no account. It shows three chill models and the ten-season average, and tracks up to three varieties. A one-time Pro purchase adds a projected total for the end of this season and the fit for every variety.</p><p><a class="promo-button" href="https://apps.apple.com/app/apple-store/id6785241430?pt=129044417&amp;ct=season-check-2612&amp;mt=8">View ChillCast on the App Store</a></p></section>
+      <section>
+        <h2>About this data</h2>
+        <p>Values are NASA POWER regional estimates (about 0.5° grid), not orchard measurements. Check your local extension service for station data.</p>
+        <p>Source: <a href="https://power.larc.nasa.gov/">NASA POWER</a> hourly 2-metre air temperature (MERRA-2 and GEOS-IT). ZIP code locations: <a href="https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_zcta_national.zip">US Census Bureau 2024 Gazetteer</a>. NASA does not endorse ChillCast.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="promo-footer chill-footer">
+    <p class="chill-attribution">The data was obtained from the National Aeronautics and Space Administration (NASA) Langley Research Center&#x27;s Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science Division.</p><p class="chill-attribution">The data was obtained from the POWER Project's Hourly 2.10.6 version on 2026/12/26. <a href="https://power.larc.nasa.gov/docs/referencing/">NASA POWER referencing</a></p>
+    <p class="chill-footer__links"><a href="https://atani.github.io/chillcast-legal/">Support &amp; privacy</a> <span>© Atani</span></p>
+  </footer>
+</body>
+</html>
