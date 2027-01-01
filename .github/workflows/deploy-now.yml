@@ -1,0 +1,114 @@
+name: Deploy Now
+
+# master の内容から配信用の Next.js プロジェクトを組み立て、deploy-now ブランチに積む。
+# ロリポップ！デプロイナウは GitHub 連携で deploy-now への push を受けて公開する。
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      allow_page_drop:
+        description: HTML ページ数が 2 割を超えて減っていても公開する
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-now
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # 古い実行を再実行しても古い内容へ戻らないよう、常に最新の master から作る
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+
+      - name: Build
+        run: python3 scripts/build-deploy-now.py --out "$RUNNER_TEMP/site"
+
+      - name: Publish to deploy-now
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+          BRANCH_DIR: ${{ runner.temp }}/deploy-now
+          REMOTE_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}/commit
+          ALLOW_PAGE_DROP: ${{ inputs.allow_page_drop || false }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source_sha=$(git rev-parse HEAD)
+
+          for file in package.json package-lock.json next.config.mjs public/index.html public/sports-photo/index.html; do
+            if [[ ! -s "$SITE_DIR/$file" ]]; then
+              echo "::error::生成物に $file がありません"
+              exit 1
+            fi
+          done
+
+          git init -q -b deploy-now "$BRANCH_DIR"
+          cd "$BRANCH_DIR"
+          git remote add origin "$REMOTE_URL"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # shellcheck disable=SC2016
+          git config credential.helper '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
+
+          # ls-remote は、ブランチが無いときだけ 2 を返す。通信の失敗を初回と取り違えない
+          remote_status=0
+          git ls-remote --exit-code origin refs/heads/deploy-now > /dev/null || remote_status=$?
+          case "$remote_status" in
+            0)
+              git fetch -q --depth=1 origin refs/heads/deploy-now
+              git reset -q --hard FETCH_HEAD
+              has_previous=true
+              ;;
+            2) has_previous=false ;;
+            *)
+              echo "::error::deploy-now ブランチの有無を確認できません"
+              exit 1
+              ;;
+          esac
+
+          normalize_sitemap() { sed 's|<lastmod>[^<]*</lastmod>||g'; }
+
+          if [[ "$has_previous" == true ]]; then
+            previous_pages=$(find . -path ./.git -prune -o -type f -name '*.html' -print | wc -l)
+            pages=$(find "$SITE_DIR" -type f -name '*.html' | wc -l)
+            echo "HTML ページ数: $((previous_pages)) -> $((pages))"
+            if (( pages * 10 < previous_pages * 8 )) && [[ "$ALLOW_PAGE_DROP" != true ]]; then
+              echo "::error::HTML ページが $((previous_pages)) から $((pages)) に減っています。意図した削除なら allow_page_drop を付けて手動で実行してください"
+              exit 1
+            fi
+
+            # 直接の依存が同じなら前回の lock を使い、間接依存の更新だけで公開しない
+            if [[ -f package-lock.json ]] &&
+              [[ "$(jq -cS '.packages[""].dependencies' package-lock.json)" == "$(jq -cS '.dependencies' "$SITE_DIR/package.json")" ]]; then
+              cp package-lock.json "$SITE_DIR/package-lock.json"
+            fi
+            git rm -rq .
+          fi
+
+          cp -R "$SITE_DIR/." .
+          # 除外設定に関係なく、生成物をすべて入れる
+          git add -A -f
+
+          if [[ "$has_previous" == true ]] &&
+            git diff --cached --quiet HEAD -- . ':(exclude)public/sitemap.xml' &&
+            [[ "$(git show HEAD:public/sitemap.xml | normalize_sitemap)" == "$(normalize_sitemap < public/sitemap.xml)" ]]; then
+            echo '前回から変更がないため、公開しません'
+            exit 0
+          fi
+
+          git commit -q -m "master ${source_sha:0:7} から生成" -m "$SOURCE_URL/$source_sha"
+          git push origin HEAD:refs/heads/deploy-now
